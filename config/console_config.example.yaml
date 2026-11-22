@@ -8,7 +8,7 @@ manifest_db: manifest.db           # opened read-only
 lancedb_dir: lancedb               # opened read-only
 lancedb_table: chunks
 logs_dir: logs                     # maintenance.log, query_*.log, query_*.jsonl
-agent_logs_dir: logs/agent         # local copies of OpenClaw logs (pulled from npabot-u24)
+agent_logs_dir: logs/agent         # local copies of OpenClaw logs (pulled from bot-vm)
 
 # Network: loopback by default. The data is personal; binding to the LAN is a deliberate choice.
 host: 127.0.0.1

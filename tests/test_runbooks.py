@@ -96,9 +96,9 @@ def test_doc_references_in_docs_resolve():
             assert (ROOT / "Doc" / "Issues" / f"{hyr}.md").exists(), f"{f.name}: {hyr}"
 
 
-def test_postmortems_follow_the_format_and_cover_the_six_incidents():
+def test_postmortems_follow_the_format_and_cover_the_seven_incidents():
     pm = sorted((ROOT / "Doc" / "Postmortems").glob("PM-*.md"))
-    assert [p.name[:5] for p in pm] == [f"PM-0{i}" for i in range(1, 7)]
+    assert [p.name[:5] for p in pm] == [f"PM-0{i}" for i in range(1, 8)]
     for p in pm:
         text = p.read_text()
         for section in ("## Summary", "## Impact", "## Timeline", "## Detection", "## Root cause", "## Fix", "## Prevention"):

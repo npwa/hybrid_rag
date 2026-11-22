@@ -1,8 +1,8 @@
-# HYR-03: Permission-denied documents on mars are not ingested
+# HYR-03: Permission-denied documents on the NFS share are not ingested
 
 - **Severity:** Medium
 - **Status:** Closed (2026-11-01; the files are readable and ingested)
-- **Component:** ingest / `/mnt/mars/nick` (NFSv4 from mars)
+- **Component:** ingest / `/mnt/nas` (NFSv4 share)
 
 ## Impact
 About 15 documents are missing from the index because they cannot be read, so
@@ -10,16 +10,16 @@ questions about their content get no answer. They are part of the 509 files
 that failed to convert in the last full ingest.
 
 ## Description
-The desktop user (uid 1001) maps to `maryse` on mars. After disabling
-`manage-gids` on mars the mount is readable, but the affected files have
+The desktop user (uid 1001) maps to a different account on the NFS server. After disabling
+`manage-gids` on the NFS server the mount is readable, but the affected files have
 restrictive modes (no group read). One further file with mode 640 is still
 unreadable, which suggests an ACL or extended attribute. The full list is in
 `logs/failed_files_report.tsv` (not committed).
 
 ## Proposed fix
-1. On mars, run `chmod g+r` on the listed files (or fix the owning group) after
+1. On the NFS server, run `chmod g+r` on the listed files (or fix the owning group) after
    reviewing the list.
-2. For the 640 file, check `getfacl` / `getfattr` on mars and correct it.
+2. For the 640 file, check `getfacl` / `getfattr` on the NFS server and correct it.
 3. Re-run the maintenance loop; confirm the files move from `failed` to
    `extracted`.
 4. Optionally have the ingest log permission errors under a distinct status so

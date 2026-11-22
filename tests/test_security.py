@@ -22,7 +22,7 @@ def test_write_methods_are_refused_before_reaching_a_route(client):
 
 def test_foreign_host_header_is_refused_on_loopback(demo_config):
     c = TestClient(create_app(demo_config), base_url="http://localhost")
-    for host in ("evil.example.com", "evil.example.com:8300", "192.168.1.53:8300", "localhost.evil.com"):
+    for host in ("evil.example.com", "evil.example.com:8300", "192.0.2.10:8300", "localhost.evil.com"):
         r = c.get("/api/v1/health", headers={"Host": host})
         assert r.status_code == 421 and r.json()["error"] == "bad_host", host
     for host in ("localhost", "localhost:8300", "127.0.0.1:8300", "[::1]:8300"):

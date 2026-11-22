@@ -127,7 +127,7 @@ with the Signal app wired through signal-cli.
 
 Run `scripts/triage.sh` for an interactive menu of common failures (Signal can't find
 `hybrid-rag__ask_documents`, no Signal reply, slow/timed-out answers, stale index, SSH
-key problems on `npabot-u24`). Checks are read-only; known fixes are offered with an
+key problems on `bot-vm`). Checks are read-only; known fixes are offered with an
 `apply the fix? (y/N)` prompt. Menu item 10 checks the operator console (below).
 
 ## Operator console

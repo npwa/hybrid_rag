@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Interactive triage menu for the Signal -> OpenClaw (npabot-u24) -> MCP (this desktop) chain.
+# Interactive triage menu for the Signal -> OpenClaw (bot-vm) -> MCP (this desktop) chain.
 #
 # Usage:  scripts/triage.sh [-y|--yes] [CHOICE...]
 #   -y, --yes   answer "yes" to every "apply the fix?" prompt (for use from other scripts)
@@ -14,9 +14,9 @@
 # VM's state or config are never automatic; those are printed as instructions.
 #
 # Overridable (optional):
-#   BOT_HOST (default npabot-u24)   BOT_USER (default ragr, read-only)
+#   BOT_HOST (default bot-vm)   BOT_USER (default ragr, read-only)
 #   BOT_KEY  (default ~/.ssh/claude/id_claude_ed25519)
-#   MCP_PORT (default 8200)         BOT_VM (libvirt domain, default npa-u24)
+#   MCP_PORT (default 8200)         BOT_VM (libvirt domain name; config/local.env)
 #   CONSOLE_PORT (default 8300)     operator console (Doc/step-9-requirements.md)
 #   CONSOLE_START_CMD (default: the systemd unit if installed, else python run_console.py)   SYSTEMCTL   AGENT_DIR (logs/agent)   PULL_MAX_HOURS (36)   PULL_CMD
 
@@ -25,10 +25,10 @@ SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SO
 PROJECT_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 cd "$PROJECT_DIR" || exit 1
 
-BOT_HOST="${BOT_HOST:-npabot-u24}"
+BOT_HOST="${BOT_HOST:-bot-vm}"
 BOT_USER="${BOT_USER:-ragr}"   # read-only account; its key runs scripts/vm/ragr-fetch (see HYR-09)
 BOT_KEY="${BOT_KEY:-$HOME/.ssh/claude/id_claude_ed25519}"
-BOT_VM="${BOT_VM:-npa-u24}"
+BOT_VM="${BOT_VM:-bot-vm}"
 MCP_PORT="${MCP_PORT:-8200}"
 CONSOLE_PORT="${CONSOLE_PORT:-8300}"
 TOOL="hybrid-rag__ask_documents"
@@ -67,7 +67,7 @@ bot_verb() {
   case "$1" in
     id)      bot_ssh id ;;
     uptime)  bot_ssh uptime -s ;;
-    gateway) bot_ssh 'c=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:18789/); if [ "$c" = 200 ] && pgrep -u nick -f "openclaw.*gateway" >/dev/null; then echo active; else echo "inactive (http=$c)"; fi' ;;
+    gateway) bot_ssh 'c=$(curl -s -o /dev/null -w "%{http_code}" --max-time 3 http://127.0.0.1:18789/); if [ "$c" = 200 ] && pgrep -u '"$BOT_OWNER"' -f "openclaw.*gateway" >/dev/null; then echo active; else echo "inactive (http=$c)"; fi' ;;
     log)     # today's log; just after midnight it may not exist yet, so fall back to the newest one
              bot_ssh 'f=/tmp/openclaw/openclaw-$(date +%F).log; [ -e "$f" ] || f=$(ls -t /tmp/openclaw/openclaw-20*.log 2>/dev/null | head -1); cat "$f"' ;;
     config)  bot_ssh 'cat /tmp/openclaw/config-summary.json 2>/dev/null || echo "{}"' ;;
@@ -78,7 +78,7 @@ bot_logtext() {   # today's OpenClaw log; filtering happens locally. Fails loudl
   local out rc; out=$(bot_verb log); rc=$?
   if [ $rc -ne 0 ] || [[ "$out" == cat:* ]] || [[ "$out" == *"Permission denied"* ]]; then
     warn "cannot read today's OpenClaw log on $BOT_HOST ($out)" >&2
-    info "Likely the ACL mask on the log was reset to --- when OpenClaw chmod'ed it: as nick run 'setfacl -m m::r /tmp/openclaw/openclaw-*.log' (see HYR-10)." >&2
+    info "Likely the ACL mask on the log was reset to --- when OpenClaw chmod'ed it: as $BOT_OWNER run 'setfacl -m m::r /tmp/openclaw/openclaw-*.log' (see HYR-10)." >&2
     return 1
   fi
   printf '%s\n' "$out"
@@ -141,7 +141,7 @@ check_ip() {
   info "desktop LAN IP: ${mine:-unknown}   configured URL: ${cfg:-unreadable}"
   if [ -z "$cfg" ]; then warn "cannot compare: the config summary on $BOT_HOST is unreadable (/tmp/openclaw/config-summary.json; see HYR-10: /tmp/openclaw ACL is lost when the VM reboots)"
   elif [[ -n "$mine" && "$cfg" == *"//$mine:"* ]]; then ok "they match"
-  else bad "mismatch. Edit mcp.servers.hybrid-rag.url in ~nick/.openclaw/openclaw.json on $BOT_HOST (or reserve a static IP), then restart the gateway. Not automated."; fi
+  else bad "mismatch. Edit mcp.servers.hybrid-rag.url in ~$BOT_OWNER/.openclaw/openclaw.json on $BOT_HOST (or reserve a static IP), then restart the gateway. Not automated."; fi
 }
 
 check_bot_up() {
@@ -293,9 +293,9 @@ check_agent_pull() {
     local mtime now_s; mtime=$(bot_ssh 'stat -c %Y /tmp/openclaw/config-summary.json' 2>/dev/null)
     if [[ "$mtime" =~ ^[0-9]+$ ]]; then
       now_s=$(bot_ssh 'date +%s' 2>/dev/null)
-      if [[ "$now_s" =~ ^[0-9]+$ ]] && [ $((now_s - mtime)) -gt 900 ]; then warn "config summary on $BOT_HOST is $(((now_s - mtime) / 60)) min old (the nick cron job should refresh it every 5 min; see HYR-10)"
+      if [[ "$now_s" =~ ^[0-9]+$ ]] && [ $((now_s - mtime)) -gt 900 ]; then warn "config summary on $BOT_HOST is $(((now_s - mtime) / 60)) min old (the $BOT_OWNER cron job should refresh it every 5 min; see HYR-10)"
       else ok "config summary on $BOT_HOST is current"; fi
-    else warn "config summary on $BOT_HOST is not readable (HYR-10: /tmp/openclaw ACL, or the nick cron job is not running)"; fi
+    else warn "config summary on $BOT_HOST is not readable (HYR-10: /tmp/openclaw ACL, or the $BOT_OWNER cron job is not running)"; fi
   fi
 }
 

@@ -16,12 +16,13 @@
 # BOT_WRAPPER=1 uses the forced-command verbs (logs, log DATE, config) instead of plain read-only commands.
 # Cron suggestion (hourly, so little is lost when /tmp is cleared):   7 * * * * /path/to/scripts/pull_agent_logs.sh -q
 #
-# Overridable: BOT_HOST (npabot-u24) BOT_USER (ragr) BOT_KEY (~/.ssh/claude/id_claude_ed25519)
+# Overridable: BOT_HOST (the bot VM; set it in config/local.env, see config/local.env.example) BOT_USER (ragr) BOT_KEY (~/.ssh/claude/id_claude_ed25519)
 #              DEST (logs/agent under the project) REMOTE_DIR (/tmp/openclaw)
 set -u
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 PROJECT_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
-BOT_HOST="${BOT_HOST:-npabot-u24}"; BOT_USER="${BOT_USER:-ragr}"
+[ -f "$PROJECT_DIR/config/local.env" ] && . "$PROJECT_DIR/config/local.env"   # site-specific names, not tracked; the environment wins
+BOT_HOST="${BOT_HOST:-bot-vm}"; BOT_USER="${BOT_USER:-ragr}"
 BOT_KEY="${BOT_KEY:-$HOME/.ssh/claude/id_claude_ed25519}"
 DEST="${DEST:-$PROJECT_DIR/logs/agent}"; REMOTE_DIR="${REMOTE_DIR:-/tmp/openclaw}"
 DRY=0; QUIET=0

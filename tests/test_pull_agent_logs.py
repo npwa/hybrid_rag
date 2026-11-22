@@ -111,7 +111,7 @@ def test_unreadable_vm_is_a_clear_error_not_an_empty_file(env):                 
     r = pull(e)
     assert r.returncode == 1 and "permission denied" in r.stderr.lower() and "HYR-10" in r.stderr
     assert local_logs(dest) == []
-    (tmp / "fail").write_text("ssh: connect to host npabot-u24 port 22: No route to host")
+    (tmp / "fail").write_text("ssh: connect to host bot-vm port 22: No route to host")
     r = pull(e)
     assert r.returncode == 1 and "No route to host" in r.stderr and local_logs(dest) == []
 

@@ -7,7 +7,7 @@ OpenClaw logged a "host timing gap": its process did not run for the stated time
 cannot arrive during the gap, and a session started right after may have run its first checks while the desktop's services were still waking.
 
 ## Check
-- Was the desktop or the VM suspended? `journalctl --since yesterday | grep -i suspend`; `virsh domstate npa-u24`.
+- Was the desktop or the VM suspended? `journalctl --since yesterday | grep -i suspend`; `virsh domstate <vm-domain>`.
 - Was the MCP server up when the session began? Compare with the "MCP connect failure" flags (`mcp-server-down.md`).
 - The VM also reboots daily at about 21:52 (cause unknown, HYR-10 item 3): a gap at that hour is that reboot.
 

@@ -13,7 +13,7 @@ New or changed documents may be missing from answers.
 2. `tail -30 logs/maintenance.log`. Only the **last** `=== maintenance run end:` line decides the current state;
    older FAILED lines are history.
 3. Was cron running? `grep CRON /var/log/syslog | tail` and `cat logs/maintenance_cron.log | tail`.
-4. Is the source tree reachable? `ls /mnt/mars/nick | head` (NFS, see below).
+4. Is the source tree reachable? `ls /mnt/nas | head` (NFS, see below).
 5. Is Ollama up? `curl -s localhost:11434/api/tags | head -c 100` (the index step needs `nomic-embed-text`).
 
 ## Fix

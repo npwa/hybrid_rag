@@ -9,7 +9,7 @@ or indexing happens in this step — that's Step 2+.
 
 ## 1. Scope & Environment
 
-- **Source root:** `/mnt/mars/nick/Documents` (recursive)
+- **Source root:** `/mnt/nas/Documents` (recursive)
 - **Working directory:** `~/work/hybrid_rag/`
 - **Existing tool to integrate:** `~/work/hybrid_rag/convert_to_md.sh` (README preprocessing — see §6)
 - Runs on the desktop (has Ollama, more compute) rather than the OpenClaw VM, since extraction/OCR is CPU/GPU-heavy and doesn't need network access.
@@ -30,7 +30,7 @@ or indexing happens in this step — that's Step 2+.
 
 ## 3. File Walk Rules
 
-- Recurse through all subfolders of `/mnt/mars/nick/Documents`.
+- Recurse through all subfolders of `/mnt/nas/Documents`.
 - **Do not follow symlinks** (avoid loops / escaping the Documents tree). Log any symlinks encountered but skip them.
 - **Exclude hidden files/directories** (dotfiles, `.git`, `.DS_Store`, etc.) by default — confirmed. Expose as a config toggle in case any need to be included later, but off by default.
 - **Skip zero-byte files** — log as `empty`, don't error.
@@ -71,7 +71,7 @@ Any file that matches **neither** the whitelist nor the exclusion list (e.g. an 
 |---|---|---|
 | `file_id` | TEXT (PK) | sha256 of absolute path (stable identifier even if content changes) |
 | `abs_path` | TEXT | full path |
-| `rel_path` | TEXT | path relative to `/mnt/mars/nick/Documents` (useful as retrieval metadata, e.g. `Finance/Tax/Tax-2024/...`) |
+| `rel_path` | TEXT | path relative to `/mnt/nas/Documents` (useful as retrieval metadata, e.g. `Finance/Tax/Tax-2024/...`) |
 | `filename` | TEXT | |
 | `extension` | TEXT | lowercased |
 | `size_bytes` | INTEGER | |

@@ -42,7 +42,7 @@ http_host: 127.0.0.1
 http_port: 8100         # NOT :8080 (Open WebUI) or :11434 (Ollama)
 
 # --- MCP server for OpenClaw (§5) — bound to the LAN, not 127.0.0.1, since OpenClaw
-# runs on npabot-u24 and needs to reach this over the network (confirmed: npabot-u24
+# runs on bot-vm and needs to reach this over the network (confirmed: bot-vm
 # can already reach this desktop directly, no tunnel needed in this direction). ---
 mcp_host: 0.0.0.0
 mcp_port: 8200

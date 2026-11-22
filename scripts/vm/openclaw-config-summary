@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write a secret-free summary of ~/.openclaw/openclaw.json for the read-only 'ragr' user.
 
-Run as 'nick' on npabot-u24 (cron, e.g. every 5 minutes). Only the fields scripts/triage.sh
+Run as the OpenClaw user on the bot VM (cron, e.g. every 5 minutes). Only the fields scripts/triage.sh
 needs are copied; tokens, credentials and channel settings in openclaw.json are NOT.
 Output: /tmp/openclaw/config-summary.json (inherits the directory's default ACL for ragr).
 """

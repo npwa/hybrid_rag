@@ -79,8 +79,12 @@ def test_agent_logs_have_tool_milestones_and_config_summary(demo_dir):
     assert (agent / "config-summary.json").exists()
 
 
-PERSONAL = [r"\+1\d{10}", r"almassy", r"npalmass", r"/home/", r"192\.168\.", r"@almassy", r"nick@", r"maryse",
-            r"npabot", r"mars"]
+# Generic patterns are tracked; the owner's own names, hosts and addresses live in config/private_terms.txt (git-ignored, one regex per line)
+# so this file does not publish them. Without that file only the generic patterns run.
+PERSONAL = [r"\+1\d{10}", r"/home/", r"192\.168\.", r"@[a-z0-9-]+\.(com|net|org)\b"]
+_PRIVATE = Path(__file__).resolve().parent.parent / "config" / "private_terms.txt"
+if _PRIVATE.exists():
+    PERSONAL += [ln.strip() for ln in _PRIVATE.read_text().splitlines() if ln.strip() and not ln.startswith("#")]
 
 
 def test_no_personal_markers_anywhere(demo_dir):

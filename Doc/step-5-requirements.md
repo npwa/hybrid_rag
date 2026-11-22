@@ -190,7 +190,7 @@ own config (JSON5), e.g.:
 mcp: {
   servers: {
     "hybrid-rag": {
-      url: "http://192.168.1.53:8200/mcp",
+      url: "http://192.0.2.10:8200/mcp",
       transport: "streamable-http",
       enabled: true,
     },
@@ -198,7 +198,7 @@ mcp: {
 }
 ```
 
-(`192.168.1.53` is this desktop's LAN IP as of this writing — confirm it hasn't changed
+(`192.0.2.10` is this desktop's LAN IP as of this writing — confirm it hasn't changed
 if this stops working, e.g. `hostname -I`.)
 
 **Implemented** (`query/mcp_server.py`, `run_mcp_server.py`): the official `mcp` package
@@ -208,7 +208,7 @@ a tool with minimal boilerplate. Wraps the *same* `query.engine.answer_query()` 
 the CLI and Open WebUI as a single tool, `ask_documents(query: str)` — all three access
 points share one implementation, this is just a third thin adapter around it.
 
-**Network reachability — resolved.** Confirmed: `npabot-u24` can already initiate
+**Network reachability — resolved.** Confirmed: `bot-vm` can already initiate
 connections to this desktop directly, no tunnel needed in that direction (the existing
 tunnel is only for the *other* direction — reaching OpenClaw's own localhost-only web UI
 from this desktop). So the MCP server binds to `0.0.0.0` (`mcp_host` in
@@ -220,7 +220,7 @@ port check): session initialize, `list_tools()` correctly returns `ask_documents
 its docstring as the description, and `call_tool()` returns the same grounded, cited
 JSON answer as the other two access points — for the AGI question, identical result to
 the CLI and Open WebUI tests. Also confirmed reachable via the actual LAN IP
-(`192.168.1.53:8200`), not just loopback, matching how `npabot-u24` will connect.
+(`192.0.2.10:8200`), not just loopback, matching how `bot-vm` will connect.
 
 **Real Signal round-trip — now confirmed working end-to-end**, after three separate
 issues surfaced only once actually wired to a live agent (none of them visible from the

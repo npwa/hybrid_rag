@@ -3,12 +3,12 @@
 
 Unlike run_server.py (Open WebUI, local to this machine), this binds to the LAN
 interface by default (config: mcp_host, default 0.0.0.0) since OpenClaw runs on a
-separate VM (npabot-u24) and needs to reach this over the network.
+separate VM (bot-vm) and needs to reach this over the network.
 
 Usage:
     ./run_mcp_server.py [--config config/query_config.yaml]
 
-Add to OpenClaw's config (npabot-u24) once running:
+Add to OpenClaw's config (bot-vm) once running:
     mcp: {
       servers: {
         "hybrid-rag": {

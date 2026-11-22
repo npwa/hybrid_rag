@@ -53,7 +53,7 @@ that run.
 A single crontab entry invokes `run_maintenance.sh` once a day, e.g.:
 
 ```cron
-0 3 * * * /home/npalmass/work/hybrid_rag/run_maintenance.sh >> /home/npalmass/work/hybrid_rag/logs/maintenance_cron.log 2>&1
+0 3 * * * /path/to/hybrid_rag/run_maintenance.sh >> /path/to/hybrid_rag/logs/maintenance_cron.log 2>&1
 ```
 
 **Cron-environment gotcha to design around**: cron runs jobs with a minimal
@@ -61,7 +61,7 @@ environment — no interactive shell's `PATH`, no `.bashrc`/`.profile`, and crit
 activated venv. `run_maintenance.sh` must not assume `source .venv/bin/activate` has
 happened or that `python3`/`./run_ingest.py`'s shebang resolves to the project's venv —
 it needs to invoke the venv's interpreter by absolute path
-(`/home/npalmass/work/hybrid_rag/.venv/bin/python3 run_ingest.py ...`) or explicitly
+(`/path/to/hybrid_rag/.venv/bin/python3 run_ingest.py ...`) or explicitly
 `source` the venv's `activate` script itself at the top of the script, using an absolute
 path, not a relative one (cron's working directory is not the script's directory unless
 the script `cd`s there first).
@@ -113,7 +113,7 @@ per-stage logs already behave.
 **Resolved — reporting is email, on every completion.** Confirmed this machine already
 has working outbound mail: Postfix is installed and running (`systemctl status
 postfix`), configured with a real relay
-(`relayhost = [192.168.1.18]:25` in `postconf -n`) rather than local-only delivery, and
+(`relayhost = [192.0.2.20]:25` in `postconf -n`) rather than local-only delivery, and
 `mailutils` (the `mail` command) is installed alongside it. So `run_maintenance.sh` ends
 by piping the run summary through `mail -s "<subject>" "$MAINTENANCE_REPORT_EMAIL"` — no
 new dependency, no new service to stand up. One email per run (success or failure), not
@@ -264,7 +264,7 @@ cp config/maintenance_config.example.yaml config/maintenance_config.yaml
                             # pass, so expect it to take a while, and check the email
 
 crontab -e                  # then add (daily at 03:00):
-0 3 * * * /home/npalmass/work/hybrid_rag/run_maintenance.sh >> /home/npalmass/work/hybrid_rag/logs/maintenance_cron.log 2>&1
+0 3 * * * /path/to/hybrid_rag/run_maintenance.sh >> /path/to/hybrid_rag/logs/maintenance_cron.log 2>&1
 ```
 
 The script resolves its own directory and calls `.venv/bin/python3` by absolute path, so

@@ -43,8 +43,8 @@ class QueryConfig:
     http_port: int
 
     # MCP server (access point 3 — OpenClaw). Unlike http_host above (Open WebUI, local
-    # to this machine), this needs to be reachable from npabot-u24 — bound to the LAN
-    # interface, not 127.0.0.1, per the confirmed network topology (npabot-u24 can
+    # to this machine), this needs to be reachable from bot-vm — bound to the LAN
+    # interface, not 127.0.0.1, per the confirmed network topology (bot-vm can
     # already reach this desktop directly; no tunnel needed in this direction).
     mcp_host: str
     mcp_port: int

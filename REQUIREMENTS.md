@@ -187,7 +187,7 @@ source .venv/bin/activate
 # then in Open WebUI: Settings -> Connections -> add http://127.0.0.1:8100/v1 as an
 # OpenAI API connection; "hybrid-rag" appears in the model picker.
 
-# Step 5 — MCP server (access point 3: OpenClaw, on npabot-u24)
+# Step 5 — MCP server (access point 3: OpenClaw, on bot-vm)
 ./run_mcp_server.py --config config/query_config.yaml
 # binds to the LAN (0.0.0.0:8200, not 127.0.0.1) since OpenClaw runs on a separate VM;
 # add to OpenClaw's config: mcp.servers["hybrid-rag"] = { url: "http://<this desktop's

@@ -59,7 +59,7 @@ Java, ServiceNow or identity management, and must not imply it does.
 | Stage logs | `logs/{ingest,chunk,index}_*.log` | Text | Per-run detail. |
 | Query log | `logs/query_YYYY-MM-DD.log` | Text lines | `QUERY '<q>' -> N sources, T s [...]`, `fusion detail: ... dense(rank,dist) sparse(rank,bm25)`, `generation: N tokens in T s`. |
 | Vector index | `lancedb/` | LanceDB table | Dense search code in `query/dense.py`. |
-| Agent tool calls | `/tmp/openclaw/openclaw-YYYY-MM-DD.log` on VM `npabot-u24`, read as user `ragr` | JSON lines (`gateway`, `agents/tool-policy`, `channels/signal`, ... subsystems) | **Not on the desktop.** Pulled over SSH (§7). Volatile (`/tmp`). Read access can lapse (HYR-10). A sample copy is `openclaw-2026-09-05.log` (untracked). |
+| Agent tool calls | `/tmp/openclaw/openclaw-YYYY-MM-DD.log` on VM `bot-vm`, read as user `ragr` | JSON lines (`gateway`, `agents/tool-policy`, `channels/signal`, ... subsystems) | **Not on the desktop.** Pulled over SSH (§7). Volatile (`/tmp`). Read access can lapse (HYR-10). A sample copy is `openclaw-2026-09-05.log` (untracked). |
 
 Consequences:
 - D1. Query and maintenance logs are free text. Parsing them is brittle; see FR-3.5 for
@@ -185,7 +185,7 @@ Read-only HTTP+JSON, versioned under `/api/v1/`.
 
 ## 7. Tool-call data path (page 4)
 
-**Decided: option A** (owner answer). The agent logs are on `npabot-u24` and are read as the
+**Decided: option A** (owner answer). The agent logs are on `bot-vm` and are read as the
 read-only user `ragr` (see HYR-09, HYR-10). Options considered:
 - **A. Pull by SSH, read-only.** A script (using the existing read-only key approach from
   `scripts/triage.sh`) copies or tails the OpenClaw log to the desktop on demand or by
@@ -265,7 +265,7 @@ A working slice of pages 1, 2 and 4 is preferred over four half-built pages, per
 ## Decisions and open questions
 
 Resolved so far:
-1. **Tool-call log transfer:** use the `ragr` user on `npabot-u24` (option A, §7).
+1. **Tool-call log transfer:** use the `ragr` user on `bot-vm` (option A, §7).
 2. **Structured query log:** yes. Add a JSONL sidecar written by `query/logging_setup.py`
    (logging only, no change to retrieval); the text log stays as is. Requirement FR-3.5
    becomes: the console reads the JSONL where present and falls back to the text parser for

@@ -84,7 +84,7 @@ def test_default_bind_is_loopback_and_lan_bind_warns():                         
     cfg = ConsoleConfig.load(ROOT / "config" / "console_config.example.yaml")
     assert cfg.host == "127.0.0.1" and run_console.bind_warning(cfg.host) is None
     assert "no authentication" in run_console.bind_warning("0.0.0.0")
-    assert run_console.bind_warning("192.168.1.53")
+    assert run_console.bind_warning("192.0.2.10")
 
 
 def test_no_write_methods_exposed(client):
