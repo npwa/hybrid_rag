@@ -24,6 +24,7 @@ set -u
 SCRIPT_PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"   # absolute: we cd below
 PROJECT_DIR="$(cd "$(dirname "$SCRIPT_PATH")/.." && pwd)"
 cd "$PROJECT_DIR" || exit 1
+[ -f "$PROJECT_DIR/config/local.env" ] && . "$PROJECT_DIR/config/local.env"   # site-specific names, not tracked; the environment wins
 
 BOT_HOST="${BOT_HOST:-bot-vm}"
 BOT_USER="${BOT_USER:-ragr}"   # read-only account; its key runs scripts/vm/ragr-fetch (see HYR-09)
