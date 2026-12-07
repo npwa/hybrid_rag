@@ -1,7 +1,7 @@
 # HYR-17: OCR flattens tables (no lines or columns) and loses decimal points in small screenshots
 
 - **Severity:** Medium (financial tables in screenshots became unusable text; no data loss)
-- **Status:** Fixed in code 2026-11-22 (step 1: layout-preserving Tesseract); the existing OCR'd files still need `run_ingest.py --reocr`, and the remaining digit errors are open (steps 2 and 3 below)
+- **Status:** Step 1 fixed in code (2026-11-22) and re-OCR run on the existing files (2026-12-06); re-indexed 2026-12-06; gold set passes 17/17; open: the digit errors (steps 2 and 3). The Holdings screenshots are dropped (see below)
 - **Component:** `ingest/extractors/ocr_layout.py` (new), `image.py`, `pdf.py`, `ingest/pipeline.py`, `ingest/config.py`
 
 ## Impact
@@ -36,15 +36,19 @@ Measured on the seven brokerage screenshots in the test set: mean confidence 54-
   (the first version had 5 and 1 such cases; they led to the two safeguards above). That compares confidence, not correctness: no PDF was checked against ground truth.
 
 ## Applying it to the existing files
-Nothing was re-extracted yet (the manifest and index are unchanged). To do it, when no maintenance run is active: `.venv/bin/python run_ingest.py --reocr`, then the usual
-chunk and index steps (`./run_maintenance.sh`). Expect OCR of about 1,200 files across all cores (roughly 1 s per screenshot, longer for multi-page PDFs); the console's
-Index health page and the failed-files report show the result. Compare a few files before and after (`extracted_text/...png.txt`).
+`run_ingest.py --reocr` finished 2026-12-06 (21:33). Manifest afterwards: 1,207 files with OCR: 627 `ocr_extracted`, 125 `ocr_low_confidence`, 447 `failed` (7 of them PDFs; mean confidence of the OCR'd files 79.7).
+The failed count did not rise (488 before, 447 now).
+The owner then ran `./run_maintenance.sh` to chunk and index the new text.
+
+**The Holdings screenshots were not re-read.** Their 7 manifest rows have status `deleted` since 2026-12-03: the files are no longer under the source root (the originals are on the desktop), so `--reocr` skipped them and their `.txt` files are still the old flat text (one line, amounts without decimals).
+The owner no longer imports them that way, so they are no longer relevant and the screenshot acceptance items below are dropped; the dry-run result (structure and confidence much better, digits partly wrong) stands as the evidence for them.
 
 ## Acceptance
-- After `--reocr` and a re-index, `extracted_text/Finance/Holdings/Screenshot at 2026-11-21 22-56-25.png.txt` has one line per table row with tab-separated cells and amounts with decimal points.
-- Question "what is the value of the VTEC position" answers from that file with a figure that matches the screenshot (116,184.00).
-- No regression in `scripts/run_gold_set.py` and no rise in `failed` OCR files (488 now).
-- Steps 2 and 3 decided (do or drop), digit errors counted on the sample.
+- [~] (dropped: screenshots no longer imported) After `--reocr` and a re-index, `extracted_text/Finance/Holdings/Screenshot at 2026-11-21 22-56-25.png.txt` has one line per table row with tab-separated cells and amounts with decimal points.
+- [~] (dropped) Question "what is the value of the VTEC position" answers from that file with a figure that matches the screenshot (116,184.00).
+- [x] No rise in `failed` OCR files (488 before, 447 after).
+- [x] No regression in `scripts/run_gold_set.py`: 17/17 passed after the re-OCR and re-index (2026-12-06); no regressions against `gold_baseline.json`, g17 is new. This checks retrieval (hits and rank), not that the answers are correct.
+- [ ] Steps 2 and 3 decided (do or drop), digit errors counted on the sample.
 
 ## Related
 HYR-06 (low-confidence OCR coverage), `ingest/extractors/image.py`, `Doc/step-1-requirements.md` (§6 OCR).
