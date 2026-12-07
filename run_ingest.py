@@ -33,9 +33,12 @@ def main() -> int:
     parser.add_argument("--limit", type=int, default=None, help="Process at most N files (testing; disables deleted-marking)")
     parser.add_argument("--export-jsonl", default=None, help="After the run, export the manifest to this JSONL path")
     parser.add_argument("--workers", type=int, default=None, help="Override max_workers from config (process pool size)")
+    parser.add_argument("--reocr", action="store_true",
+                        help="Extract again every file that went through OCR, even if unchanged (after an OCR improvement, HYR-17)")
     args = parser.parse_args()
 
     config = Config.load(args.config)
+    config.reocr = args.reocr
     if args.workers is not None:
         config.max_workers = args.workers
 

@@ -189,10 +189,13 @@ def _lookup_existing(file_id: str) -> sqlite3.Row | None:
     return cur.fetchone()
 
 
-def _can_reuse(existing, content_hash: str, category: str) -> bool:
+def _can_reuse(existing, content_hash: str, category: str, reocr: bool = False) -> bool:
     """True if the previous result for an identical file can be kept. A failed README/TODO is retried on every run:
-    its conversion is cheap and the converter script may have been fixed since (HYR-11). Other failures (OCR) are not retried."""
+    its conversion is cheap and the converter script may have been fixed since (HYR-11). Other failures (OCR) are not retried,
+    unless `reocr` (run_ingest.py --reocr) asks for every file that went through OCR to be extracted again (HYR-17)."""
     if existing is None or existing["content_hash"] != content_hash or existing["status"] in ("pending", "deleted"):
+        return False
+    if reocr and (existing["ocr_used"] or existing["status"] in ("ocr_extracted", "ocr_low_confidence")):
         return False
     return not (existing["status"] == "failed" and category == "readme")
 
@@ -230,7 +233,7 @@ def _worker_task(abs_path_str: str, rel_path: str) -> WorkResult:
                            size, mtime, category, "failed", error_message=str(e))
 
     existing = _lookup_existing(file_id)
-    if _can_reuse(existing, content_hash, category):
+    if _can_reuse(existing, content_hash, category, config.reocr):
         return WorkResult(
             "unchanged", file_id, abs_path_str, rel_path, filename, ext, size, mtime, category,
             existing["status"], content_hash=content_hash, reused=True,

@@ -1,18 +1,13 @@
-"""png/jpg/jpeg/bmp/gif OCR extraction — §6."""
+"""png/jpg/jpeg/bmp/gif OCR extraction — §6. Layout (lines, tab-separated columns, enlargement of small images): ocr_layout.py (HYR-17)."""
 from __future__ import annotations
 
 from pathlib import Path
 
-import pytesseract
-from PIL import Image, ImageOps
+from PIL import Image
 
 from ingest.config import Config
 from ingest.extractors import ExtractionResult
-
-
-def _preprocess(img: Image.Image) -> Image.Image:
-    gray = ImageOps.grayscale(img)
-    return ImageOps.autocontrast(gray)
+from ingest.extractors.ocr_layout import ocr_image
 
 
 def extract_image(path: Path, config: Config) -> ExtractionResult:
@@ -23,16 +18,10 @@ def extract_image(path: Path, config: Config) -> ExtractionResult:
         return ExtractionResult(status="failed", error_message=f"could not open image: {e}")
 
     try:
-        processed = _preprocess(img)
-        data = pytesseract.image_to_data(
-            processed, lang=config.tesseract_lang, output_type=pytesseract.Output.DICT
-        )
+        text, confs = ocr_image(img, config)
     except Exception as e:
         return ExtractionResult(status="failed", error_message=f"OCR failed: {e}")
 
-    words = [w for w in data["text"] if w.strip()]
-    confs = [float(c) for c, w in zip(data["conf"], data["text"]) if w.strip() and float(c) >= 0]
-    text = " ".join(words)
     avg_conf = sum(confs) / len(confs) if confs else 0.0
 
     if not text.strip():

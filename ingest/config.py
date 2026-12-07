@@ -8,6 +8,13 @@ from pathlib import Path
 import yaml
 
 
+def _psm(value) -> str:
+    value = str(value).strip().lower()
+    if value != "auto" and not value.isdigit():
+        raise ValueError(f"ocr_psm must be 'auto' or a Tesseract page mode number, got {value!r}")
+    return value
+
+
 @dataclasses.dataclass
 class Config:
     source_root: Path
@@ -38,6 +45,12 @@ class Config:
 
     max_workers: int
 
+    # OCR layout (HYR-17); optional in the YAML, these are the defaults
+    ocr_psm: str = "auto"               # Tesseract page mode: "auto" (3, plus 6 for number-heavy pages), or 3 / 6 fixed
+    ocr_upscale_target_width: int = 2400  # images narrower than this are enlarged (whole-number factor) before OCR
+    ocr_upscale_max: int = 3            # largest enlargement factor
+    reocr: bool = False                 # run-time only (--reocr): extract OCR'd files again even if unchanged
+
     @classmethod
     def load(cls, path: str | Path) -> "Config":
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
@@ -65,4 +78,7 @@ class Config:
             ocr_confidence_low=float(raw["ocr_confidence_low"]),
             tesseract_lang=raw["tesseract_lang"],
             max_workers=int(raw["max_workers"]) if raw.get("max_workers") else (os.cpu_count() or 4),
+            ocr_psm=_psm(raw.get("ocr_psm", "auto")),
+            ocr_upscale_target_width=int(raw.get("ocr_upscale_target_width", 2400)),
+            ocr_upscale_max=int(raw.get("ocr_upscale_max", 3)),
         )

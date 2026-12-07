@@ -1,12 +1,12 @@
 # Issue status summary
 
-Generated 2026-11-21 23:59 by `Doc/Issues/mk_report.sh` from the ticket files in this folder. Do not edit by hand.
+Generated 2026-11-22 00:30 by `Doc/Issues/mk_report.sh` from the ticket files in this folder. Do not edit by hand.
 
 ## Overview
 
-- 16 tickets: **11 open**, **0 fixed and waiting for verification**, **5 closed**.
+- 17 tickets: **11 open**, **1 fixed and waiting for verification**, **5 closed**.
 - Highest severity still open or unverified: **Medium**.
-- By severity (open and to-verify): Medium 3, Low-Medium 4, Low 4.
+- By severity (open and to-verify): Medium 4, Low-Medium 4, Low 4.
 - "Fixed, waiting for verification" means the change exists but the ticket's acceptance check has not been recorded as passed; set its status to Closed once it has.
 
 ## Open (most severe first)
@@ -27,7 +27,9 @@ Generated 2026-11-21 23:59 by `Doc/Issues/mk_report.sh` from the ticket files in
 
 ## Fixed, waiting for verification
 
-None.
+| ID | Severity | Title | Note |
+|---|---|---|---|
+| [HYR-17](HYR-17.md) | Medium | OCR flattens tables (no lines or columns) and loses decimal points in small screenshots | Fixed in code 2026-11-22 (step 1: layout-preserving Tesseract); the existing OCR'd files still need `run_in... |
 
 ## Closed
 

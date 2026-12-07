@@ -102,6 +102,11 @@ ocr_confidence_high: 70   # >= this -> trust output, status=ocr_extracted
 ocr_confidence_low: 40    # >= this and < high -> status=ocr_low_confidence
                            # < this -> status=failed, text discarded
 tesseract_lang: eng
+# OCR layout (HYR-17), optional: Tesseract page mode (auto = mode 3, plus mode 6 for number-heavy pages; or 3 / 6 fixed), and the enlargement of narrow images
+# (screenshots lose decimal points at small sizes): images narrower than the target width are enlarged by a whole factor up to the maximum.
+ocr_psm: auto
+ocr_upscale_target_width: 2400
+ocr_upscale_max: 3
 
 # --- Concurrency (scalability) ---
 # Extraction (OCR/PDF/LibreOffice) is CPU-bound and runs in a process pool — one worker

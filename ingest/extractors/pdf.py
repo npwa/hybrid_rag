@@ -6,11 +6,11 @@ import io
 from pathlib import Path
 
 import pymupdf
-import pytesseract
 from PIL import Image
 
 from ingest.config import Config
 from ingest.extractors import ExtractionResult
+from ingest.extractors.ocr_layout import ocr_image
 
 _OCR_DPI_ZOOM = 300 / 72  # render at ~300dpi for OCR
 
@@ -55,13 +55,8 @@ def _ocr_pdf(doc: "pymupdf.Document", config: Config) -> ExtractionResult:
         pix = page.get_pixmap(matrix=matrix)
         img = Image.open(io.BytesIO(pix.tobytes("png")))
 
-        data = pytesseract.image_to_data(
-            img, lang=config.tesseract_lang, output_type=pytesseract.Output.DICT
-        )
-        words = [w for w in data["text"] if w.strip()]
-        confs = [float(c) for c, w in zip(data["conf"], data["text"]) if w.strip() and float(c) >= 0]
-
-        page_texts.append(" ".join(words))
+        text, confs = ocr_image(img, config, prep=False)   # pages go in as rendered, as before
+        page_texts.append(text)
         confidences.extend(confs)
 
     text = "\n\n".join(page_texts)
