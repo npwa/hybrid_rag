@@ -1,12 +1,12 @@
 # Issue status summary
 
-Generated 2026-11-22 00:30 by `Doc/Issues/mk_report.sh` from the ticket files in this folder. Do not edit by hand.
+Generated 2026-12-07 22:10 by `Doc/Issues/mk_report.sh` from the ticket files in this folder. Do not edit by hand.
 
 ## Overview
 
-- 17 tickets: **11 open**, **1 fixed and waiting for verification**, **5 closed**.
+- 18 tickets: **13 open**, **0 fixed and waiting for verification**, **5 closed**.
 - Highest severity still open or unverified: **Medium**.
-- By severity (open and to-verify): Medium 4, Low-Medium 4, Low 4.
+- By severity (open and to-verify): Medium 5, Low-Medium 4, Low 4.
 - "Fixed, waiting for verification" means the change exists but the ticket's acceptance check has not been recorded as passed; set its status to Closed once it has.
 
 ## Open (most severe first)
@@ -16,6 +16,8 @@ Generated 2026-11-22 00:30 by `Doc/Issues/mk_report.sh` from the ticket files in
 | [HYR-02](HYR-02.md) | Medium | Dense search has no ANN index (brute-force scan) | - |
 | [HYR-12](HYR-12.md) | Medium | Public repository contains personal and network details (see the privacy audit) | - |
 | [HYR-13](HYR-13.md) | Medium | Agent adds stale conversation context to the document query | - |
+| [HYR-17](HYR-17.md) | Medium | OCR flattens tables (no lines or columns) and loses decimal points in small screenshots | Step 1 fixed in code (2026-11-22) and re-OCR run on the existing files (2026-12-06); re-indexed 2026-12-06;... |
+| [HYR-18](HYR-18.md) | Medium | Can OpenClaw give the RAG tool a verified Signal sender? (spike for the second RAG) | Open: read-only spike done 2026-12-07 (findings below); the two proposed tests need the owner's approval |
 | [HYR-06](HYR-06.md) | Low-Medium | Unconvertible and low-confidence-OCR files reduce coverage | - |
 | [HYR-09](HYR-09.md) | Low-Medium | Read-only log account `ragr` on bot-vm can run arbitrary commands | partially mitigated |
 | [HYR-14](HYR-14.md) | Low-Medium | Gold set checks retrieved sources, not answer correctness | - |
@@ -27,9 +29,7 @@ Generated 2026-11-22 00:30 by `Doc/Issues/mk_report.sh` from the ticket files in
 
 ## Fixed, waiting for verification
 
-| ID | Severity | Title | Note |
-|---|---|---|---|
-| [HYR-17](HYR-17.md) | Medium | OCR flattens tables (no lines or columns) and loses decimal points in small screenshots | Fixed in code 2026-11-22 (step 1: layout-preserving Tesseract); the existing OCR'd files still need `run_in... |
+None.
 
 ## Closed
 
