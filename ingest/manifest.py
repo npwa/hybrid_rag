@@ -56,7 +56,8 @@ CREATE TABLE IF NOT EXISTS chunks (
     ocr_used             INTEGER NOT NULL DEFAULT 0,
     ocr_confidence       REAL,
     embedding_status     TEXT NOT NULL DEFAULT 'pending',
-    created_at           TEXT
+    created_at           TEXT,
+    roles                TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_chunks_file_id ON chunks(file_id);
 CREATE INDEX IF NOT EXISTS idx_chunks_embedding_status ON chunks(embedding_status);
@@ -127,6 +128,7 @@ class ChunkRecord:
     ocr_confidence: Optional[float] = None
     embedding_status: str = "pending"
     created_at: Optional[str] = None
+    roles: str = ""          # access labels, common.acl.encode_roles(); empty = visible to nobody (team instances only)
 
     def as_row(self) -> dict:
         d = dataclasses.asdict(self)
@@ -147,6 +149,9 @@ class Manifest:
         self.conn.execute("PRAGMA journal_mode=WAL")
         self.conn.execute("PRAGMA synchronous=NORMAL")
         self.conn.executescript(SCHEMA)
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(chunks)")}
+        if "roles" not in cols:      # database created before team_rag
+            self.conn.execute("ALTER TABLE chunks ADD COLUMN roles TEXT NOT NULL DEFAULT ''")
         self.conn.commit()
 
     def commit(self) -> None:

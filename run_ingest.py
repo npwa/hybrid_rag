@@ -20,6 +20,7 @@ from ingest.config import Config
 from ingest.logging_setup import run_timestamp, setup_logging
 from ingest.manifest import open_manifest
 from ingest.pipeline import run
+from common.acl import AclError
 from common.instance import InstanceError, claim_instance
 
 SUMMARY_STATUS_ORDER = [
@@ -38,7 +39,11 @@ def main() -> int:
                         help="Extract again every file that went through OCR, even if unchanged (after an OCR improvement, HYR-17)")
     args = parser.parse_args()
 
-    config = Config.load(args.config)
+    try:
+        config = Config.load(args.config)
+    except AclError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     try:
         claim_instance(config.working_dir)
     except InstanceError as exc:

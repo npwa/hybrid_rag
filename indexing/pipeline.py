@@ -11,9 +11,11 @@ from __future__ import annotations
 
 import logging
 
+from common.acl import AclFile
 from indexing.config import IndexConfig
 from indexing.embedder import EmbeddingError, embed_batch
 from indexing.vector_store import add_rows, delete_chunk_ids, open_or_create_table, rows_from_chunks
+from indexing.relabel import relabel
 from ingest.manifest import Manifest
 
 log = logging.getLogger("index")
@@ -28,8 +30,12 @@ def _row_to_dict(r) -> dict:
 def run(config: IndexConfig, manifest: Manifest) -> dict:
     tbl = open_or_create_table(config)
     manifest.ensure_fts5(config.fts5_table)
+    relabelled = 0
+    if config.acl_file:
+        # labels first: pending chunks then carry the current labels into the vector table
+        relabelled = relabel(AclFile.load(config.acl_file), manifest, tbl)["relabelled_paths"]
 
-    stats = {"embedded_chunks": 0, "embed_batches": 0, "embed_batch_failures": 0, "chunks_cleaned_up": 0}
+    stats = {"relabelled_paths": relabelled, "embedded_chunks": 0, "embed_batches": 0, "embed_batch_failures": 0, "chunks_cleaned_up": 0}
 
     # --- 1. Embed and index every pending chunk, in batches ---
     after = ""

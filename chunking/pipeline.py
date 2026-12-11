@@ -21,6 +21,7 @@ from pathlib import Path
 
 from chunking.config import ChunkConfig
 from chunking.splitters import split_text
+from common.acl import AclError, AclFile, encode_roles
 from ingest.manifest import ChunkRecord, Manifest
 
 log = logging.getLogger("chunk")
@@ -54,11 +55,13 @@ class ChunkWorkResult:
 # --- Worker process state & entry point -------------------------------------------
 _worker_config: ChunkConfig | None = None
 _worker_conn: sqlite3.Connection | None = None
+_worker_acl: AclFile | None = None
 
 
 def _init_worker(config: ChunkConfig, manifest_db_path: str) -> None:
-    global _worker_config, _worker_conn
+    global _worker_config, _worker_conn, _worker_acl
     _worker_config = config
+    _worker_acl = AclFile.load(config.acl_file) if config.acl_file else None
     _worker_conn = sqlite3.connect(f"file:{manifest_db_path}?mode=ro", uri=True)
     _worker_conn.row_factory = sqlite3.Row
 
@@ -103,6 +106,13 @@ def _worker_task(file_row: dict) -> ChunkWorkResult:
         # One bad file must never abort the run — same invariant as Step 1 (§6).
         return ChunkWorkResult(file_id, rel_path, "failed", error_message=f"unhandled exception: {e}")
 
+    roles = ""
+    if _worker_acl is not None:
+        try:
+            roles = encode_roles(_worker_acl.roles_for(rel_path))
+        except AclError:
+            roles = ""          # a path the rules cannot even parse is visible to nobody
+
     now = _now()
     rows = []
     for i, span in enumerate(spans):
@@ -123,6 +133,7 @@ def _worker_task(file_row: dict) -> ChunkWorkResult:
             ocr_confidence=file_row["ocr_confidence"],
             embedding_status="pending",
             created_at=now,
+            roles=roles,
         )
         rows.append(rec)
 

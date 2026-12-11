@@ -21,6 +21,7 @@ from chunking.config import ChunkConfig
 from chunking.pipeline import run
 from ingest.logging_setup import run_timestamp, setup_logging
 from ingest.manifest import open_manifest
+from common.acl import AclError
 from common.instance import InstanceError, claim_instance
 
 
@@ -31,7 +32,11 @@ def main() -> int:
     parser.add_argument("--workers", type=int, default=None, help="Override max_workers from config (process pool size)")
     args = parser.parse_args()
 
-    config = ChunkConfig.load(args.config)
+    try:
+        config = ChunkConfig.load(args.config)
+    except AclError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     try:
         claim_instance(config.working_dir)
     except InstanceError as exc:

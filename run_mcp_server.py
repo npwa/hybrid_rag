@@ -31,6 +31,7 @@ from query.config import QueryConfig
 from query.logging_setup import setup_query_logging
 from query.mcp_auth import BearerAuthMiddleware, TokenConfigError, check_bind, load_tokens
 from query.mcp_server import create_mcp_server
+from common.acl import AclError
 from common.instance import InstanceError, check_instance
 
 
@@ -39,7 +40,11 @@ def main() -> int:
     parser.add_argument("--config", default="config/query_config.yaml", help="Path to query_config.yaml")
     args = parser.parse_args()
 
-    config = QueryConfig.load(args.config)
+    try:
+        config = QueryConfig.load(args.config)
+    except AclError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     try:
         check_instance(config.working_dir)
     except InstanceError as exc:

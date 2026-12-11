@@ -64,6 +64,8 @@ def test_a_server_refuses_to_start_on_another_instances_directory(tmp_path):
     raw = yaml.safe_load((ROOT / "config" / "query_config.yaml").read_text())
     raw.update(working_dir=str(data), mcp_host="127.0.0.1")
     raw.pop("mcp_token_file", None)
+    (tmp_path / "acl.yaml").write_text("rules: []\n")
+    raw["acl_file"] = "acl.yaml"
     (tmp_path / "q.yaml").write_text(yaml.safe_dump(raw))
     r = subprocess.run([sys.executable, str(ROOT / "run_mcp_server.py"), "--config", str(tmp_path / "q.yaml")],
                        capture_output=True, text=True, cwd=ROOT, timeout=60,

@@ -5,6 +5,7 @@ import dataclasses
 from pathlib import Path
 
 import yaml
+from common.acl import require_acl_for_team_instance, resolve_acl_path
 from common.instance import resolve_working_dir
 
 
@@ -24,12 +25,15 @@ class IndexConfig:
     embedding_model: str
     embed_batch_size: int
     embed_timeout_seconds: int
+    acl_file: Path | None = None     # access labels (team instances); None = single-user, no labels
 
     @classmethod
     def load(cls, path: str | Path) -> "IndexConfig":
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
         working_dir = resolve_working_dir(raw["working_dir"])
+        acl_file = resolve_acl_path(raw, path)
+        require_acl_for_team_instance(acl_file)
 
         return cls(
             working_dir=working_dir,
@@ -43,4 +47,5 @@ class IndexConfig:
             embedding_model=raw["embedding_model"],
             embed_batch_size=int(raw["embed_batch_size"]),
             embed_timeout_seconds=int(raw["embed_timeout_seconds"]),
+            acl_file=acl_file,
         )

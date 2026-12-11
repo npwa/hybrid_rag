@@ -5,6 +5,7 @@ import dataclasses
 from pathlib import Path
 
 import yaml
+from common.acl import require_acl_for_team_instance, resolve_acl_path
 from common.instance import resolve_working_dir
 
 
@@ -49,6 +50,7 @@ class QueryConfig:
     # already reach this desktop directly; no tunnel needed in this direction).
     mcp_host: str
     mcp_port: int
+    acl_file: Path | None = None             # access labels (team instances); None = single-user, no filtering
     mcp_token_file: Path | None = None   # bearer tokens for the MCP endpoint; relative to the config file's directory
 
     @classmethod
@@ -56,6 +58,8 @@ class QueryConfig:
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
         working_dir = resolve_working_dir(raw["working_dir"])
+        acl_file = resolve_acl_path(raw, path)
+        require_acl_for_team_instance(acl_file)
 
         return cls(
             working_dir=working_dir,
@@ -82,6 +86,7 @@ class QueryConfig:
             http_port=int(raw["http_port"]),
             mcp_host=raw.get("mcp_host", "127.0.0.1"),
             mcp_port=int(raw.get("mcp_port", 8200)),
+            acl_file=acl_file,
             mcp_token_file=(Path(path).resolve().parent / Path(raw["mcp_token_file"]).expanduser()
                             if raw.get("mcp_token_file") else None),
         )

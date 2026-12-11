@@ -13,6 +13,7 @@ from dataclasses import dataclass, field
 
 from indexing.embedder import EmbeddingError, embed_batch
 from query.config import QueryConfig
+from common.acl import decode_roles, visible
 from query.dense import dense_search, open_table
 from query.fusion import rrf_fuse
 from query.generation import (
@@ -50,17 +51,54 @@ class Retrieval:
     timings: dict = field(default_factory=dict)   # embed_s, dense_s, sparse_s, fuse_s (seconds)
 
 
-def retrieve(query: str, config: QueryConfig, *, full: bool = False, embed=None) -> Retrieval:
+class AccessError(RuntimeError):
+    """The caller's roles are missing or unusable for an instance with access labels. Nothing is searched."""
+
+
+def _enforce_labels(config: QueryConfig, rows: list[dict], roles: frozenset[str], stage: str) -> list[dict]:
+    """Last check, independent of the stores' own filters: keep only rows whose label in the manifest
+    (the source of truth) intersects the caller's roles. Anything unknown to the manifest is dropped."""
+    if not rows:
+        return rows
+    conn = sqlite3.connect(f"file:{config.manifest_db}?mode=ro", uri=True)
+    try:
+        ids = [r["chunk_id"] for r in rows]
+        allowed: set[str] = set()
+        for i in range(0, len(ids), 500):
+            part = ids[i:i + 500]
+            marks = ",".join("?" * len(part))
+            for cid, stored in conn.execute(
+                    f"SELECT chunk_id, roles FROM chunks WHERE chunk_id IN ({marks}) AND embedding_status != 'deleted'", part):
+                if visible(decode_roles(stored), roles):
+                    allowed.add(cid)
+    finally:
+        conn.close()
+    kept = [r for r in rows if r["chunk_id"] in allowed]
+    if len(kept) != len(rows):
+        log.error("ACL_LAST_CHECK_DROPPED %d row(s) at stage %s: a store returned chunks the caller may not see",
+                  len(rows) - len(kept), stage)
+    return kept
+
+
+def retrieve(query: str, config: QueryConfig, *, full: bool = False, embed=None,
+             roles: frozenset[str] | None = None) -> Retrieval:
     """Embed, dense search, relevance gate, then (if relevant, or `full`) keyword search and RRF fusion.
 
     Production passes full=False, so a query the corpus has nothing on stops after the gate exactly as before
     (no keyword search). The explorer passes full=True to show every stage. `embed` replaces the embedding call
     (demo mode and tests). Raises EmbeddingError if embedding fails."""
+    if config.acl_file is not None and roles is None:
+        raise AccessError("this instance has access labels: the caller's roles are required")   # fail closed
+    if config.acl_file is None:
+        roles = None                      # single-user instance: no labels, no filtering
+    kw = {} if roles is None else {"roles": roles}
     t0 = time.monotonic()
     vector = (embed or embed_batch)([query], config)[0]
     t1 = time.monotonic()
     tbl = open_table(config)
-    dense_results = dense_search(tbl, vector, config.top_n_dense)
+    dense_results = dense_search(tbl, vector, config.top_n_dense, **kw)
+    if roles is not None:
+        dense_results = _enforce_labels(config, dense_results, roles, "dense")   # the relevance gate sees permitted rows only
     t2 = time.monotonic()
 
     # Relevance gate (query/relevance.py): checked against the *raw* dense distances,
@@ -75,22 +113,31 @@ def retrieve(query: str, config: QueryConfig, *, full: bool = False, embed=None)
     conn = sqlite3.connect(f"file:{config.manifest_db}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
-        sparse_results = sparse_search(conn, config.fts5_table, query, config.top_n_sparse)
+        sparse_results = sparse_search(conn, config.fts5_table, query, config.top_n_sparse, **kw)
     finally:
         conn.close()
+    if roles is not None:
+        sparse_results = _enforce_labels(config, sparse_results, roles, "sparse")
     t3 = time.monotonic()
     fused = rrf_fuse([dense_results, sparse_results], k=config.rrf_k, top_k=config.top_k_fused,
                      list_names=["dense", "sparse"])
+    if roles is not None:
+        fused = _enforce_labels(config, fused, roles, "fused")
     timings.update(sparse_s=t3 - t2, fuse_s=time.monotonic() - t3)
     return Retrieval(vector, dense_results, relevant, hits, sparse_results, fused, timings)
 
 
-def answer_query(query: str, config: QueryConfig, caller: str = "unknown") -> QueryResult:
+def answer_query(query: str, config: QueryConfig, caller: str = "unknown",
+                 roles: frozenset[str] | None = None) -> QueryResult:
     """`caller` (cli | http | mcp) only labels the structured JSONL log; it never affects results."""
     start = time.monotonic()
 
     try:
-        r = retrieve(query, config)
+        r = retrieve(query, config, roles=roles)
+    except AccessError as e:
+        log.error("QUERY_ACCESS_ERROR: %s", e)
+        log_query_event(config, query, caller, "error", error="access", total_s=time.monotonic() - start)
+        return QueryResult(answer="", error="access error")
     except EmbeddingError as e:
         log.warning("QUERY_EMBED_FAILED %r: %s", query, e)
         log_query_event(config, query, caller, "error", error=f"embedding failed: {e}", total_s=time.monotonic() - start)

@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 import yaml
+from common.acl import require_acl_for_team_instance, resolve_acl_path
 from common.instance import resolve_working_dir
 
 
@@ -21,12 +22,15 @@ class ChunkConfig:
     min_section_chars: int
 
     max_workers: int
+    acl_file: Path | None = None     # access labels (team instances); None = single-user, no labels
 
     @classmethod
     def load(cls, path: str | Path) -> "ChunkConfig":
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
         working_dir = resolve_working_dir(raw["working_dir"])
+        acl_file = resolve_acl_path(raw, path)
+        require_acl_for_team_instance(acl_file)
 
         return cls(
             working_dir=working_dir,
@@ -37,4 +41,5 @@ class ChunkConfig:
             chunk_overlap_chars=int(raw["chunk_overlap_chars"]),
             min_section_chars=int(raw["min_section_chars"]),
             max_workers=int(raw["max_workers"]) if raw.get("max_workers") else (os.cpu_count() or 4),
+            acl_file=acl_file,
         )

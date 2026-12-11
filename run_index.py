@@ -21,6 +21,7 @@ from indexing.config import IndexConfig
 from indexing.pipeline import run
 from ingest.logging_setup import run_timestamp, setup_logging
 from ingest.manifest import open_manifest
+from common.acl import AclError
 from common.instance import InstanceError, claim_instance
 
 
@@ -29,7 +30,11 @@ def main() -> int:
     parser.add_argument("--config", default="config/index_config.yaml", help="Path to index_config.yaml")
     args = parser.parse_args()
 
-    config = IndexConfig.load(args.config)
+    try:
+        config = IndexConfig.load(args.config)
+    except AclError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     try:
         claim_instance(config.working_dir)
     except InstanceError as exc:

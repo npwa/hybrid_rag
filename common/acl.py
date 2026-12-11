@@ -22,18 +22,19 @@ Matching (all fail closed):
   * the most specific matching rule wins (more literal segments, then more literal characters); two matching
     rules of equal specificity give the **intersection** of their roles;
   * ``default`` applies to a file no rule matches (an empty list means nobody sees it);
-  * role names are lower case ``[a-z0-9_-]``; a malformed file raises ``AclError`` and nothing is labelled.
+  * role names are lower case ``[a-z][a-z0-9-]*``; a malformed file raises ``AclError`` and nothing is labelled.
 """
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from pathlib import Path
 from typing import Protocol
 
 import yaml
 
-ROLE_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+ROLE_RE = re.compile(r"^[a-z][a-z0-9-]*$")   # no "_" (a LIKE wildcard) and no quotes: safe inside SQL filters
 
 
 class AclError(ValueError):
@@ -46,7 +47,7 @@ class LabelSource(Protocol):
 
 def _check_role(role: object, where: str, known: frozenset[str] | None) -> str:
     if not isinstance(role, str) or not ROLE_RE.match(role):
-        raise AclError(f"{where}: bad role name {role!r} (lower case letters, digits, '-' and '_')")
+        raise AclError(f"{where}: bad role name {role!r} (lower case letters, digits and '-')")
     if known is not None and role not in known:
         raise AclError(f"{where}: role {role!r} is not in the declared role list")
     return role
@@ -158,3 +159,42 @@ def combine(*sources: LabelSource) -> LabelSource:
 def visible(allowed: frozenset[str], caller_roles: frozenset[str]) -> bool:
     """A user holds several roles; a file is visible when the two sets intersect. No roles or no labels: not visible."""
     return bool(allowed & caller_roles)
+
+
+# --- storing and filtering by roles ----------------------------------------------------------
+
+def encode_roles(roles: frozenset[str]) -> str:
+    """Stored form on a chunk: ``|a|b|`` (sorted); no roles is the empty string (visible to nobody)."""
+    return "|" + "|".join(sorted(roles)) + "|" if roles else ""
+
+
+def decode_roles(stored: str | None) -> frozenset[str]:
+    return frozenset(r for r in (stored or "").split("|") if r)
+
+
+def role_filter_sql(caller_roles: frozenset[str], column: str = "roles") -> str:
+    """SQL condition (SQLite and LanceDB/DataFusion) true for chunks that carry any of the caller's roles.
+    Role names are validated here, so they cannot carry quotes or wildcards; no roles means no rows."""
+    for r in caller_roles:
+        if not isinstance(r, str) or not ROLE_RE.match(r):
+            raise AclError(f"bad caller role {r!r}")
+    if not caller_roles:
+        return "1 = 0"
+    return "(" + " OR ".join(f"{column} LIKE '%|{r}|%'" for r in sorted(caller_roles)) + ")"
+
+
+def resolve_acl_path(raw: dict, config_path: str | Path) -> Path | None:
+    """``ACL_FILE`` (environment) wins; else the config's ``acl_file`` (relative to the config file's directory)."""
+    env = os.environ.get("ACL_FILE", "").strip()
+    if env:
+        return Path(env).expanduser().resolve()
+    if raw.get("acl_file"):
+        return (Path(config_path).resolve().parent / Path(raw["acl_file"]).expanduser()).resolve()
+    return None
+
+
+def require_acl_for_team_instance(acl_path: Path | None) -> None:
+    """Fail closed: any instance other than the original single-user one must have an ACL."""
+    from common.instance import instance_name
+    if acl_path is None and instance_name() != "default":
+        raise AclError(f"instance '{instance_name()}' has no acl_file (or ACL_FILE): refusing to run without access labels")

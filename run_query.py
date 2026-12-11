@@ -15,6 +15,7 @@ import sys
 from query.config import QueryConfig
 from query.engine import answer_query
 from query.logging_setup import setup_query_logging
+from common.acl import AclError
 from common.instance import InstanceError, check_instance
 
 
@@ -30,7 +31,11 @@ def main() -> int:
                          help="Override config: let the model answer from general knowledge when nothing relevant is found")
     args = parser.parse_args()
 
-    config = QueryConfig.load(args.config)
+    try:
+        config = QueryConfig.load(args.config)
+    except AclError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     try:
         check_instance(config.working_dir)
     except InstanceError as exc:
