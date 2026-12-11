@@ -8,7 +8,7 @@ implementation of the retrieval/fusion/generation logic.
 """
 from __future__ import annotations
 
-from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Context, MCPServer
 
 from query.config import QueryConfig
 from query.engine import answer_query
@@ -43,7 +43,7 @@ def create_mcp_server(config: QueryConfig) -> MCPServer:
     )
 
     @server.tool()
-    def ask_documents(query: str) -> dict:
+    def ask_documents(query: str, ctx: Context) -> dict:
         """Look up an answer in this user's indexed personal document collection.
         This is the ONLY way to access these documents; the agent's own file tools
         cannot see them. The collection's subject matter varies by user and isn't
@@ -67,7 +67,10 @@ def create_mcp_server(config: QueryConfig) -> MCPServer:
         Returns the answer plus the source files it was grounded in. If nothing
         relevant is indexed, says so explicitly rather than guessing.
         """
-        result = answer_query(query, config, caller="mcp")
+        # The caller's roles come from the verified token (set by BearerAuthMiddleware), never from an argument.
+        request = ctx.request_context.request
+        roles = getattr(request, "scope", {}).get("mcp_roles") if request is not None else None
+        result = answer_query(query, config, caller="mcp", roles=roles)
         if result.error:
             return {"answer": f"Error answering that: {result.error}", "sources": []}
         return {

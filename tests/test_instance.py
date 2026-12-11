@@ -79,13 +79,20 @@ def test_new_instance_script_builds_the_layout_and_refuses_overwrite(tmp_path):
     r = run("acme", "8201", "8301", "--instances", str(tmp_path))
     assert r.returncode == 0, r.stderr
     inst = tmp_path / "acme"
-    assert (inst / "instance.env").read_text() == f"INSTANCE_DIR={inst}/data\nCONSOLE_PORT=8301\n"
+    assert (inst / "instance.env").read_text() == f"INSTANCE_DIR={inst}/data\nACL_FILE={inst}/config/acl.yaml\nCONSOLE_PORT=8301\n"
     assert oct((inst / "config" / "mcp_tokens.txt").stat().st_mode & 0o777) == "0o600"
     assert oct(inst.stat().st_mode & 0o777) == "0o700"
     q = yaml.safe_load((inst / "config" / "query_config.yaml").read_text())
     assert q["mcp_port"] == 8201 and q["working_dir"] == f"{inst}/data" and q["mcp_token_file"] == "mcp_tokens.txt"
     c = yaml.safe_load((inst / "config" / "console_config.yaml").read_text())
     assert c["port"] == 8301 and c["query_config"] == f"{inst}/config/query_config.yaml"
+    from common.acl import AclFile
+    from query.mcp_auth import load_tokens, validate_tokens_for_labels
+    acl = AclFile.load(inst / "config" / "acl.yaml")
+    assert acl.roles_for("hr/x.pdf") == frozenset()                       # nothing is visible until rules are written
+    toks = load_tokens(inst / "config" / "mcp_tokens.txt")
+    validate_tokens_for_labels(toks, acl.known_roles, True)
+    assert [t.roles for t in toks.values()] == [frozenset({"director"})]
     assert run("acme", "8202", "8302", "--instances", str(tmp_path)).returncode == 1
     assert run("default", "8202", "8302", "--instances", str(tmp_path)).returncode == 2
     assert run("bad name", "1", "2", "--instances", str(tmp_path)).returncode == 2

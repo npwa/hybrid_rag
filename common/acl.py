@@ -92,7 +92,9 @@ def _specificity(pattern: str) -> tuple[int, int]:
 
 
 class AclFile:
-    def __init__(self, rules: list[tuple[str, frozenset[str]]], default: frozenset[str], digest: str):
+    def __init__(self, rules: list[tuple[str, frozenset[str]]], default: frozenset[str], digest: str,
+                 known_roles: frozenset[str] | None = None):
+        self.known_roles = known_roles    # the declared 'roles:' list, if any
         self._rules = [(pat, _compile(pat), _specificity(pat), roles) for pat, roles in rules]
         self.default = default
         self.digest = digest          # changes whenever the file changes: ingest re-labels when it differs
@@ -129,7 +131,7 @@ class AclFile:
             _compile(pat)
             rules.append((pat, _roles(rule["roles"], where, known)))
         default = _roles(raw.get("default", []), "default", known)
-        return cls(rules, default, hashlib.sha256(text.encode("utf-8")).hexdigest())
+        return cls(rules, default, hashlib.sha256(text.encode("utf-8")).hexdigest(), known)
 
     def roles_for(self, rel_path: str) -> frozenset[str]:
         p = normalize_rel_path(rel_path)

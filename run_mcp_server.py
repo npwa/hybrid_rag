@@ -29,7 +29,8 @@ import uvicorn
 
 from query.config import QueryConfig
 from query.logging_setup import setup_query_logging
-from query.mcp_auth import BearerAuthMiddleware, TokenConfigError, check_bind, load_tokens
+from common.acl import AclFile
+from query.mcp_auth import BearerAuthMiddleware, TokenConfigError, check_bind, load_tokens, validate_tokens_for_labels
 from query.mcp_server import create_mcp_server
 from common.acl import AclError
 from common.instance import InstanceError, check_instance
@@ -53,7 +54,9 @@ def main() -> int:
     try:
         tokens = load_tokens(config.mcp_token_file) if config.mcp_token_file else None
         check_bind(config.mcp_host, tokens)
-    except TokenConfigError as exc:
+        acl = AclFile.load(config.acl_file) if config.acl_file else None
+        validate_tokens_for_labels(tokens, acl.known_roles if acl else None, acl is not None)
+    except (TokenConfigError, AclError) as exc:
         print(f"MCP server not started: {exc}", file=sys.stderr)
         return 2
     log_path = setup_query_logging(config.logs_dir)

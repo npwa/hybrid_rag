@@ -7,11 +7,12 @@
 #   CONSOLE_PORT   loopback port for this instance's console (the personal instance uses 8300)
 #   --instances    default ~/instances
 #
-# Layout:  DIR/NAME/instance.env   INSTANCE_DIR=DIR/NAME/data, CONSOLE_PORT
-#                   config/        query_config.yaml, console_config.yaml, mcp_tokens.txt (mode 600, generated)
+# Layout:  DIR/NAME/instance.env   INSTANCE_DIR=DIR/NAME/data, ACL_FILE, CONSOLE_PORT
+#                   config/        query_config.yaml, console_config.yaml, acl.yaml (empty rules), mcp_tokens.txt (mode 600, generated)
 #                   data/          manifest, index, logs, extracted text (INSTANCE_DIR); ignored by git
 # Then (by hand): put the source path in an ingest config, run the ingest/chunk/index steps with
 #   INSTANCE_DIR=DIR/NAME/data INSTANCE_NAME=NAME .venv/bin/python run_ingest.py --config DIR/NAME/config/ingest_config.yaml
+# (ingest, chunk and index read ACL_FILE from the environment; export it from instance.env first.)
 # and enable the units:  scripts/install_services.sh --instances DIR   then   systemctl --user enable --now hybrid-rag-mcp@NAME
 set -eu
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -34,7 +35,7 @@ ROOT="$INSTANCES/$NAME"
 [ ! -e "$ROOT" ] || { echo "$ROOT already exists; refusing to overwrite" >&2; exit 1; }
 mkdir -p "$ROOT/config" "$ROOT/data/logs"
 chmod 700 "$ROOT"
-printf 'INSTANCE_DIR=%s\nCONSOLE_PORT=%s\n' "$ROOT/data" "$CONSOLE_PORT" > "$ROOT/instance.env"
+printf 'INSTANCE_DIR=%s\nACL_FILE=%s\nCONSOLE_PORT=%s\n' "$ROOT/data" "$ROOT/config/acl.yaml" "$CONSOLE_PORT" > "$ROOT/instance.env"
 # working_dir is a placeholder: INSTANCE_DIR overrides it, so it can never point at another instance's data.
 sed -e "s#^working_dir:.*#working_dir: $ROOT/data#" \
     -e "s#^mcp_host:.*#mcp_host: 0.0.0.0#" -e "s#^mcp_port:.*#mcp_port: $MCP_PORT#" \
@@ -42,7 +43,16 @@ sed -e "s#^working_dir:.*#working_dir: $ROOT/data#" \
 sed -e "s#^working_dir:.*#working_dir: $ROOT/data#" -e "s#^port:.*#port: $CONSOLE_PORT#" \
     -e "s#^mcp_port:.*#mcp_port: $MCP_PORT#" -e "s#^query_config:.*#query_config: $ROOT/config/query_config.yaml#" \
     "$PROJECT_DIR/config/console_config.example.yaml" > "$ROOT/config/console_config.yaml"
-( umask 077; python3 -c "import secrets;print('gateway', secrets.token_urlsafe(32))" > "$ROOT/config/mcp_tokens.txt" )
+# access labels: nothing is visible until the admin lists rules (no rule = nobody, not even director)
+cat > "$ROOT/config/acl.yaml" <<'YAML'
+# Admin-owned. Path rules relative to the source root; the most specific rule wins; no matching rule = nobody.
+# See common/acl.py and Doc/secondary_rag.md section 3.
+roles: [director]
+rules: []
+default: []
+YAML
+# one token per role set: '<name> <token> roles=a,b'. Start with one for the director; add lines as roles are agreed.
+( umask 077; python3 -c "import secrets;print('director-set', secrets.token_urlsafe(32), 'roles=director')" > "$ROOT/config/mcp_tokens.txt" )
 chmod 600 "$ROOT/config/mcp_tokens.txt"
 echo "created $ROOT"
-echo "token for the gateway's MCP entry (headers.Authorization = \"Bearer <token>\"): $ROOT/config/mcp_tokens.txt"
+echo "token for the gateway's MCP entry (one line per role set; roles are enforced by the server) (headers.Authorization = \"Bearer <token>\"): $ROOT/config/mcp_tokens.txt"
