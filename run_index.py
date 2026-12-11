@@ -21,6 +21,7 @@ from indexing.config import IndexConfig
 from indexing.pipeline import run
 from ingest.logging_setup import run_timestamp, setup_logging
 from ingest.manifest import open_manifest
+from common.instance import InstanceError, claim_instance
 
 
 def main() -> int:
@@ -29,6 +30,11 @@ def main() -> int:
     args = parser.parse_args()
 
     config = IndexConfig.load(args.config)
+    try:
+        claim_instance(config.working_dir)
+    except InstanceError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
 
     ts = run_timestamp()
     log_path = setup_logging(config.logs_dir, ts, logger_name="index")

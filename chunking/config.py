@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 import yaml
+from common.instance import resolve_working_dir
 
 
 @dataclasses.dataclass
@@ -25,7 +26,7 @@ class ChunkConfig:
     def load(cls, path: str | Path) -> "ChunkConfig":
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
-        working_dir = Path(raw["working_dir"]).expanduser().resolve()
+        working_dir = resolve_working_dir(raw["working_dir"])
 
         return cls(
             working_dir=working_dir,

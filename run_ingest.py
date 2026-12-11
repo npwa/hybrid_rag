@@ -20,6 +20,7 @@ from ingest.config import Config
 from ingest.logging_setup import run_timestamp, setup_logging
 from ingest.manifest import open_manifest
 from ingest.pipeline import run
+from common.instance import InstanceError, claim_instance
 
 SUMMARY_STATUS_ORDER = [
     "extracted", "ocr_extracted", "ocr_low_confidence", "warning_empty_conversion",
@@ -38,6 +39,11 @@ def main() -> int:
     args = parser.parse_args()
 
     config = Config.load(args.config)
+    try:
+        claim_instance(config.working_dir)
+    except InstanceError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     config.reocr = args.reocr
     if args.workers is not None:
         config.max_workers = args.workers

@@ -10,10 +10,12 @@ OpenClaw/Signal (§5) are wired up.
 from __future__ import annotations
 
 import argparse
+import sys
 
 from query.config import QueryConfig
 from query.engine import answer_query
 from query.logging_setup import setup_query_logging
+from common.instance import InstanceError, check_instance
 
 
 def main() -> int:
@@ -29,6 +31,11 @@ def main() -> int:
     args = parser.parse_args()
 
     config = QueryConfig.load(args.config)
+    try:
+        check_instance(config.working_dir)
+    except InstanceError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     if args.allow_general_knowledge:
         config.allow_general_knowledge_fallback = True
     setup_query_logging(config.logs_dir)

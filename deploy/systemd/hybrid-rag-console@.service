@@ -1,0 +1,21 @@
+[Unit]
+Description=Hybrid RAG operator console, instance %i (read-only, loopback only)
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=@PROJECT_DIR@
+Environment=INSTANCE_NAME=%i
+# instance.env defines INSTANCE_DIR and CONSOLE_PORT
+EnvironmentFile=@INSTANCES_DIR@/%i/instance.env
+ExecStart=@PROJECT_DIR@/.venv/bin/python @PROJECT_DIR@/run_console.py --config @INSTANCES_DIR@/%i/config/console_config.yaml --port ${CONSOLE_PORT}
+Restart=on-failure
+RestartSec=5
+# The console only reads; these make that hard to get wrong.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=@INSTANCES_DIR@/%i/data/logs
+
+[Install]
+WantedBy=default.target

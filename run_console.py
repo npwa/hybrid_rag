@@ -17,6 +17,7 @@ import uvicorn
 
 from console.api import create_app
 from console.config import ConsoleConfig
+from common.instance import InstanceError, check_instance
 
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
@@ -42,6 +43,12 @@ def main() -> int:
         print(f"{cfg_path} not found; using {fallback}", file=sys.stderr)
         cfg_path = fallback
     config = ConsoleConfig.load(cfg_path, demo=args.demo)
+    try:
+        if not args.demo:
+            check_instance(config.working_dir)
+    except InstanceError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     if args.host:
         config.host = args.host
     if args.port:

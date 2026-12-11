@@ -7,6 +7,7 @@ from datetime import datetime
 from pathlib import Path
 
 import yaml
+from common.instance import resolve_working_dir
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -50,7 +51,10 @@ class ConsoleConfig:
         elif demo:
             raw["working_dir"] = raw.get("demo_dir", "demo_data")
             raw["mask_queries"] = False   # synthetic data: nothing to hide
-        wd = Path(raw.get("working_dir", ".")).expanduser().resolve()
+        if working_dir is None and not demo:
+            wd = resolve_working_dir(raw.get("working_dir", "."))   # INSTANCE_DIR wins; demo and explicit paths do not use it
+        else:
+            wd = Path(raw.get("working_dir", ".")).expanduser().resolve()
 
         def rel(key: str, default: str) -> Path:
             p = Path(raw.get(key, default)).expanduser()

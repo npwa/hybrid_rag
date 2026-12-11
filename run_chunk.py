@@ -13,6 +13,7 @@ Step 4.
 from __future__ import annotations
 
 import argparse
+import sys
 import logging
 import time
 
@@ -20,6 +21,7 @@ from chunking.config import ChunkConfig
 from chunking.pipeline import run
 from ingest.logging_setup import run_timestamp, setup_logging
 from ingest.manifest import open_manifest
+from common.instance import InstanceError, claim_instance
 
 
 def main() -> int:
@@ -30,6 +32,11 @@ def main() -> int:
     args = parser.parse_args()
 
     config = ChunkConfig.load(args.config)
+    try:
+        claim_instance(config.working_dir)
+    except InstanceError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     if args.workers is not None:
         config.max_workers = args.workers
 

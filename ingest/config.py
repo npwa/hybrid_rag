@@ -6,6 +6,7 @@ import os
 from pathlib import Path
 
 import yaml
+from common.instance import resolve_working_dir
 
 
 def _psm(value) -> str:
@@ -55,7 +56,7 @@ class Config:
     def load(cls, path: str | Path) -> "Config":
         raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
 
-        working_dir = Path(raw["working_dir"]).expanduser().resolve()
+        working_dir = resolve_working_dir(raw["working_dir"])
 
         return cls(
             source_root=Path(raw["source_root"]).expanduser(),

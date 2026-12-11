@@ -1,0 +1,21 @@
+[Unit]
+Description=Hybrid RAG MCP server, instance %i
+After=network-online.target ollama.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@PROJECT_DIR@
+Environment=INSTANCE_NAME=%i
+# instance.env defines INSTANCE_DIR (the data directory of this instance); see scripts/new_instance.sh
+EnvironmentFile=@INSTANCES_DIR@/%i/instance.env
+ExecStart=@PROJECT_DIR@/.venv/bin/python @PROJECT_DIR@/run_mcp_server.py --config @INSTANCES_DIR@/%i/config/query_config.yaml
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=read-only
+ReadWritePaths=@INSTANCES_DIR@/%i
+
+[Install]
+WantedBy=default.target

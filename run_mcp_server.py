@@ -31,6 +31,7 @@ from query.config import QueryConfig
 from query.logging_setup import setup_query_logging
 from query.mcp_auth import BearerAuthMiddleware, TokenConfigError, check_bind, load_tokens
 from query.mcp_server import create_mcp_server
+from common.instance import InstanceError, check_instance
 
 
 def main() -> int:
@@ -39,6 +40,11 @@ def main() -> int:
     args = parser.parse_args()
 
     config = QueryConfig.load(args.config)
+    try:
+        check_instance(config.working_dir)
+    except InstanceError as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     try:
         tokens = load_tokens(config.mcp_token_file) if config.mcp_token_file else None
         check_bind(config.mcp_host, tokens)
