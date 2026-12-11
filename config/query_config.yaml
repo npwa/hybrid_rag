@@ -46,3 +46,8 @@ http_port: 8100         # NOT :8080 (Open WebUI) or :11434 (Ollama)
 # can already reach this desktop directly, no tunnel needed in this direction). ---
 mcp_host: 0.0.0.0
 mcp_port: 8200
+# Bearer tokens (team_rag): REQUIRED when mcp_host is not loopback; the server refuses to start without
+# it. One token per line, optionally "<name> <token>"; at least 24 characters; file mode 600; never commit.
+# Create: python3 -c "import secrets;print('openclaw', secrets.token_urlsafe(32))" > config/mcp_tokens.txt; chmod 600 config/mcp_tokens.txt
+# OpenClaw side: mcp.servers.<name>.headers: { Authorization: "Bearer <token>" }
+mcp_token_file: mcp_tokens.txt          # relative to this file's directory

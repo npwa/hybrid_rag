@@ -19,6 +19,9 @@ config/ingest_config.yaml
 # Real maintenance config — contains the report recipient's email address.
 # Copy config/maintenance_config.example.yaml to config/maintenance_config.yaml.
 config/maintenance_config.yaml
+
+# MCP bearer tokens (team_rag) — secrets.
+config/mcp_tokens*.txt
 .maintenance.lock
 
 # --- Personal / machine-local Claude Code settings (e.g. additionalDirectories) ---

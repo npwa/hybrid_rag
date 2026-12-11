@@ -14,6 +14,7 @@ Add to OpenClaw's config (bot-vm) once running:
         "hybrid-rag": {
           url: "http://<this-desktop-LAN-IP>:8200/mcp",
           transport: "streamable-http",
+          headers: { Authorization: "Bearer <token from config/mcp_tokens.txt>" },
           enabled: true,
         },
       },
@@ -22,9 +23,13 @@ Add to OpenClaw's config (bot-vm) once running:
 from __future__ import annotations
 
 import argparse
+import sys
+
+import uvicorn
 
 from query.config import QueryConfig
 from query.logging_setup import setup_query_logging
+from query.mcp_auth import BearerAuthMiddleware, TokenConfigError, check_bind, load_tokens
 from query.mcp_server import create_mcp_server
 
 
@@ -34,13 +39,21 @@ def main() -> int:
     args = parser.parse_args()
 
     config = QueryConfig.load(args.config)
+    try:
+        tokens = load_tokens(config.mcp_token_file) if config.mcp_token_file else None
+        check_bind(config.mcp_host, tokens)
+    except TokenConfigError as exc:
+        print(f"MCP server not started: {exc}", file=sys.stderr)
+        return 2
     log_path = setup_query_logging(config.logs_dir)
     print(f"Log: {log_path}")
-    print(f"MCP server listening on http://{config.mcp_host}:{config.mcp_port}/mcp")
-    print("Add this to OpenClaw's mcp.servers config with the desktop's LAN IP.")
+    print(f"MCP server listening on http://{config.mcp_host}:{config.mcp_port}/mcp "
+          f"({'bearer token required' if tokens else 'NO authentication, loopback only'})")
 
-    server = create_mcp_server(config)
-    server.run(transport="streamable-http", host=config.mcp_host, port=config.mcp_port)
+    app = create_mcp_server(config).streamable_http_app(host=config.mcp_host)
+    if tokens:
+        app = BearerAuthMiddleware(app, tokens)
+    uvicorn.run(app, host=config.mcp_host, port=config.mcp_port, log_level="info")
     return 0
 
 

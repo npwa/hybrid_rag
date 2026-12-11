@@ -48,6 +48,7 @@ class QueryConfig:
     # already reach this desktop directly; no tunnel needed in this direction).
     mcp_host: str
     mcp_port: int
+    mcp_token_file: Path | None = None   # bearer tokens for the MCP endpoint; relative to the config file's directory
 
     @classmethod
     def load(cls, path: str | Path) -> "QueryConfig":
@@ -78,6 +79,8 @@ class QueryConfig:
             relevance_min_hits=int(raw.get("relevance_min_hits", 2)),
             http_host=raw["http_host"],
             http_port=int(raw["http_port"]),
-            mcp_host=raw.get("mcp_host", "0.0.0.0"),
+            mcp_host=raw.get("mcp_host", "127.0.0.1"),
             mcp_port=int(raw.get("mcp_port", 8200)),
+            mcp_token_file=(Path(path).resolve().parent / Path(raw["mcp_token_file"]).expanduser()
+                            if raw.get("mcp_token_file") else None),
         )
