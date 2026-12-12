@@ -40,7 +40,7 @@ printf 'INSTANCE_DIR=%s\nACL_FILE=%s\nCONSOLE_PORT=%s\n' "$ROOT/data" "$ROOT/con
 sed -e "s#^working_dir:.*#working_dir: $ROOT/data#" \
     -e "s#^mcp_host:.*#mcp_host: 0.0.0.0#" -e "s#^mcp_port:.*#mcp_port: $MCP_PORT#" \
     "$PROJECT_DIR/config/query_config.yaml" > "$ROOT/config/query_config.yaml"
-printf '\n# How the MCP tool text names the collection (shown to the model).\nmcp_collection: "the team'"'"'s shared document collection (what each caller can see depends on their role)"\n' >> "$ROOT/config/query_config.yaml"
+printf '\n# How the MCP tool text names the collection (shown to the model).\nmcp_collection: "the team'"'"'s business documents (what each caller can see depends on their role)"\n' >> "$ROOT/config/query_config.yaml"
 sed -e "s#^working_dir:.*#working_dir: $ROOT/data#" -e "s#^port:.*#port: $CONSOLE_PORT#" \
     -e "s#^mcp_port:.*#mcp_port: $MCP_PORT#" -e "s#^query_config:.*#query_config: $ROOT/config/query_config.yaml#" \
     "$PROJECT_DIR/config/console_config.example.yaml" > "$ROOT/config/console_config.yaml"

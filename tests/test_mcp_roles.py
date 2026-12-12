@@ -90,4 +90,4 @@ def test_the_tool_text_names_the_configured_collection(tmp_path):
     server = mcp_server.create_mcp_server(QueryConfig.load(tmp_path / "q.yaml"))
     assert "the team's shared collection" in server.instructions
     desc = next(t.description for t in __import__("asyncio").run(server.list_tools()) if t.name == "ask_documents")
-    assert "the team's shared collection" in desc and "personal" not in desc.split("This is the ONLY")[0]
+    assert "the team's shared collection" in desc and "personal" not in desc

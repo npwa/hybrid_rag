@@ -18,7 +18,7 @@ _SYSTEM_PROMPT = (
 # with no excerpts attached, so there's no way for the model to mix a fabricated detail
 # into what looks like a sourced answer.
 _GENERAL_KNOWLEDGE_SYSTEM_PROMPT = (
-    "The user's personal document collection does not contain anything relevant to "
+    "The business document collection does not contain anything relevant to "
     "this question. Answer from your own general knowledge instead."
 )
 _GENERAL_KNOWLEDGE_PREFIX = "General knowledge (not from your documents):\n\n"

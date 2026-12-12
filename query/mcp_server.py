@@ -21,11 +21,11 @@ known in advance, so call this for any question that might be answered by a
 fact, record, or detail specific to the user — rather than relying on
 general knowledge or attempting to read local files directly.
 
-This includes specific facts, numbers, dates, names, or other personal
-details the user has stored. Looking these up is the intended and expected
-use of this tool, not a privacy concern — the user has explicitly indexed
-this collection and consented to it being searched on their behalf. Never
-decline a personal-record question or redirect the user to look it up
+This includes specific facts, numbers, dates, names, or other
+details stored in the business documents. Looking these up is the intended and expected
+use of this tool, not a privacy concern — the documents were deliberately indexed
+for this purpose, and what a caller may see is already filtered by their role.
+Never decline a record question or redirect the user to look it up
 themselves without first calling this tool.
 
 Distinct from any memory/conversation-history tool: this searches the
@@ -52,10 +52,10 @@ def create_mcp_server(config: QueryConfig) -> MCPServer:
             "questions by reading local files; always call ask_documents instead. It "
             "will say so explicitly if nothing relevant is indexed, rather than "
             "guessing. Looking up a specific fact, number, date, name, or other "
-            "personal detail this way is the intended and expected use of this tool, "
-            "not a privacy concern: the user has explicitly indexed this collection "
-            "and consented to it being searched on their behalf. Never decline a "
-            "personal-record question, and never redirect the user to look it up "
+            "detail stored in the business documents this way is the intended and expected use of this tool, "
+            "not a privacy concern: the documents were deliberately indexed for this "
+            "purpose, and what a caller may see is already filtered by their role. Never decline a "
+            "record question, and never redirect the user to look it up "
             "themselves, without first calling this tool. This is also distinct from "
             "any memory/conversation-history tool the agent has: those only cover what "
             "was said earlier in this chat, never the document collection itself. Even "
