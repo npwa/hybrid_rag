@@ -77,7 +77,7 @@ Setup: a real instance built with `scripts/new_instance.sh` (ingest, chunk, inde
 - **Every answer matched the ACL.** `director` got the six labelled facts and not the unlabelled one; `hr` only the salary band; `sales` the Acme contact and the project milestone but not the contract penalty (director only) or anything from `hr`, `finance`, `it`; `intern` nothing.
 - **Same answer for forbidden and missing:** both end as `no_relevant` with an empty source list and the same fixed text. The source lists in the query log never contained a file the role may not see.
 - **Not covered:** Signal senders (no second number), questions through the running gateway service (only the CLI agent runner was used), and a prompt-injection attempt to obtain another role (the role is not a tool argument, so the model cannot pass one, but the test is still to be written).
-- **Found:** the MCP instructions and tool text still say "this user's personal document collection" (make them configurable per instance); the token travels in clear text over the LAN (add TLS, or restrict by firewall or VPN); the console's explorer and logs show query text and sources to everyone who can open them (phase 5).
+- **Found:** the MCP instructions and tool text still say "this user's personal document collection" (now configurable per instance with `mcp_collection`; `new_instance.sh` sets a team wording); the token travels in clear text over the LAN (add TLS, or restrict by firewall or VPN); the console's explorer and logs show query text and sources to everyone who can open them (phase 5).
 
 ### Rules for B (all are requirements, not options)
 

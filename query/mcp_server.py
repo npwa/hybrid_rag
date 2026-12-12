@@ -14,12 +14,36 @@ from query.config import QueryConfig
 from query.engine import answer_query
 
 
+_TOOL_DESCRIPTION = """Look up an answer in {collection}.
+This is the ONLY way to access these documents; the agent's own file tools
+cannot see them. The collection's subject matter varies by user and isn't
+known in advance, so call this for any question that might be answered by a
+fact, record, or detail specific to the user — rather than relying on
+general knowledge or attempting to read local files directly.
+
+This includes specific facts, numbers, dates, names, or other personal
+details the user has stored. Looking these up is the intended and expected
+use of this tool, not a privacy concern — the user has explicitly indexed
+this collection and consented to it being searched on their behalf. Never
+decline a personal-record question or redirect the user to look it up
+themselves without first calling this tool.
+
+Distinct from any memory/conversation-history tool: this searches the
+document collection, not what was said earlier in the chat. A follow-up
+question about something already discussed in this conversation should
+still call this tool rather than conversation memory — the documents, not
+the conversation, are the source of truth for these facts.
+
+Returns the answer plus the source files it was grounded in. If nothing
+relevant is indexed, says so explicitly rather than guessing.
+"""
+
+
 def create_mcp_server(config: QueryConfig) -> MCPServer:
     server = MCPServer(
         name="hybrid-rag",
         instructions=(
-            "Provides the ONLY access to this user's indexed personal document "
-            "collection. The documents' actual subject matter is not known in "
+            f"Provides the ONLY access to {config.mcp_collection}. The documents' actual subject matter is not known in "
             "advance — it varies by user and deployment — so never assume what kinds "
             "of documents are or aren't covered; always ask this tool rather than "
             "guessing from the question's topic. The agent's own read/write/"
@@ -42,31 +66,9 @@ def create_mcp_server(config: QueryConfig) -> MCPServer:
         ),
     )
 
-    @server.tool()
+    @server.tool(description=_TOOL_DESCRIPTION.format(collection=config.mcp_collection))
     def ask_documents(query: str, ctx: Context) -> dict:
-        """Look up an answer in this user's indexed personal document collection.
-        This is the ONLY way to access these documents; the agent's own file tools
-        cannot see them. The collection's subject matter varies by user and isn't
-        known in advance, so call this for any question that might be answered by a
-        fact, record, or detail specific to the user — rather than relying on
-        general knowledge or attempting to read local files directly.
-
-        This includes specific facts, numbers, dates, names, or other personal
-        details the user has stored. Looking these up is the intended and expected
-        use of this tool, not a privacy concern — the user has explicitly indexed
-        this collection and consented to it being searched on their behalf. Never
-        decline a personal-record question or redirect the user to look it up
-        themselves without first calling this tool.
-
-        Distinct from any memory/conversation-history tool: this searches the
-        document collection, not what was said earlier in the chat. A follow-up
-        question about something already discussed in this conversation should
-        still call this tool rather than conversation memory — the documents, not
-        the conversation, are the source of truth for these facts.
-
-        Returns the answer plus the source files it was grounded in. If nothing
-        relevant is indexed, says so explicitly rather than guessing.
-        """
+        """Look up an answer in the document collection (the real description is set above)."""
         # The caller's roles come from the verified token (set by BearerAuthMiddleware), never from an argument.
         request = ctx.request_context.request
         roles = getattr(request, "scope", {}).get("mcp_roles") if request is not None else None

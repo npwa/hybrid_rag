@@ -80,3 +80,14 @@ def test_the_model_cannot_pass_roles_as_an_argument(client):
 def test_no_token_never_reaches_the_tool(client):
     r = client.post("/mcp", headers=HEADERS, json={"jsonrpc": "2.0", "id": 1, "method": "tools/list"})
     assert r.status_code == 401 and not client.calls
+
+
+def test_the_tool_text_names_the_configured_collection(tmp_path):
+    q = yaml.safe_load((ROOT / "config" / "query_config.yaml").read_text())
+    q.update(working_dir=str(tmp_path), mcp_collection="the team's shared collection")
+    q.pop("mcp_token_file", None)
+    (tmp_path / "q.yaml").write_text(yaml.safe_dump(q))
+    server = mcp_server.create_mcp_server(QueryConfig.load(tmp_path / "q.yaml"))
+    assert "the team's shared collection" in server.instructions
+    desc = next(t.description for t in __import__("asyncio").run(server.list_tools()) if t.name == "ask_documents")
+    assert "the team's shared collection" in desc and "personal" not in desc.split("This is the ONLY")[0]

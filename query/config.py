@@ -51,6 +51,7 @@ class QueryConfig:
     mcp_host: str
     mcp_port: int
     acl_file: Path | None = None             # access labels (team instances); None = single-user, no filtering
+    mcp_collection: str = "this user's indexed personal document collection"   # how the MCP text names the collection
     mcp_token_file: Path | None = None   # bearer tokens for the MCP endpoint; relative to the config file's directory
 
     @classmethod
@@ -87,6 +88,7 @@ class QueryConfig:
             mcp_host=raw.get("mcp_host", "127.0.0.1"),
             mcp_port=int(raw.get("mcp_port", 8200)),
             acl_file=acl_file,
+            mcp_collection=str(raw.get("mcp_collection") or "this user's indexed personal document collection"),
             mcp_token_file=(Path(path).resolve().parent / Path(raw["mcp_token_file"]).expanduser()
                             if raw.get("mcp_token_file") else None),
         )
