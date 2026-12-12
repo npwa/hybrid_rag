@@ -19,7 +19,7 @@ New or changed documents may be missing from answers.
 ## Fix
 - Run it now: `./run_maintenance.sh` (idempotent; only new/changed files are processed), or `scripts/triage.sh 5`
   and answer `y`.
-- Source tree not readable (`Permission denied` or empty): see `Doc/Issues/HYR-03.md`; remount and re-run.
+- Source tree not readable (`Permission denied` or empty): see `~/work/hybrid_rag_Issues/HYR-03.md`; remount and re-run.
 - Ollama down: `systemctl status ollama` (or start it), then re-run.
 - "no ingest result" FAILED runs: usually the source mount is missing at cron time.
 

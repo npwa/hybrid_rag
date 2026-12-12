@@ -81,7 +81,7 @@ Consequences:
   end` line only (the earlier triage.sh false-FAILED bug came from judging old lines).
 - FR-1.4. List failed files with a cause category (permission denied, lock file, damaged
   file, no text/image-only, other), file path, extension, and a link to the matching
-  ticket in `Doc/Issues/` where one exists. Table sortable and filterable.
+  ticket in `~/work/hybrid_rag_Issues/` where one exists. Table sortable and filterable.
 - FR-1.5. List low-confidence-OCR files with their confidence score against the 40.0
   threshold.
 - FR-1.6. Staleness indicator: warn when the last successful index is older than a
@@ -285,7 +285,7 @@ Resolved so far:
    in `REQUIREMENTS.md`.
 6. **Scope of v1:** page 3 (query log analytics) is **not** dropped; all four pages are in v1.
    The delivery order in §11 stays as the build sequence, not a cut line.
-7. **Ticket linkage:** tickets stay as `Doc/Issues/HYR-nn.md` for now. A limited Jira
+7. **Ticket linkage:** tickets stay as `~/work/hybrid_rag_Issues/HYR-nn.md` for now. A limited Jira
    instance may be installed later (undecided). To keep that open: ticket IDs `HYR-nn` are
    stable and never reused, and each ticket gets a small front-matter block (id, severity,
    status) so the console can link to Markdown today and a Jira URL template later.

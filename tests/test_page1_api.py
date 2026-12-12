@@ -30,11 +30,13 @@ def test_classify_problem(status, msg, fn, expected):                           
 
 
 def test_every_cause_has_label_and_known_ticket_file():                            # T-P1-4
-    from tests.conftest import ROOT
+    from pathlib import Path
+    from console.failures import ISSUES_DIR
+    issues = Path(ISSUES_DIR).expanduser()
     for cause, (label, ticket) in CAUSES.items():
         assert label
-        if ticket:
-            assert (ROOT / "Doc" / "Issues" / f"{ticket}.md").exists(), (cause, ticket)
+        if ticket and issues.is_dir():       # tickets live outside the repository; skip the file check where they are absent
+            assert (issues / f"{ticket}.md").exists(), (cause, ticket)
 
 
 def test_demo_summary_matches_independent_sql(client, demo_dir):                   # T-P1-1
@@ -60,7 +62,7 @@ def test_problem_causes_sum_to_problem_files(client):
     assert sum(p["count"] for p in s["problems_by_cause"]) == expected
     causes = {p["cause"]: p for p in s["problems_by_cause"]}
     assert {"permission_denied", "ocr_no_text", "lock_file"} <= set(causes)
-    assert causes["lock_file"]["ticket"] == "HYR-04" and causes["permission_denied"]["ticket_path"] == "Doc/Issues/HYR-03.md"
+    assert causes["lock_file"]["ticket"] == "HYR-04" and causes["permission_denied"]["ticket_path"].endswith("/HYR-03.md")
 
 
 def test_failures_filter_sort_paginate(client):
