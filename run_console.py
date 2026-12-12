@@ -17,7 +17,9 @@ import uvicorn
 
 from console.api import create_app
 from console.config import ConsoleConfig
+from common.acl import AclError, AclFile
 from common.instance import InstanceError, check_instance
+from common.users import UsersError, UsersFile, require_users_for_team_instance
 
 LOOPBACK = ("127.0.0.1", "localhost", "::1")
 
@@ -56,6 +58,22 @@ def main() -> int:
     if args.demo and not config.manifest_db.exists():
         print(f"demo data not found at {config.working_dir}; run scripts/make_synthetic_data.py first", file=sys.stderr)
         return 1
+    try:
+        if not args.demo:
+            require_users_for_team_instance(config.users_file)
+            if config.users_file is None and config.host not in LOOPBACK:
+                raise UsersError(f"binding to {config.host} needs users_file (login); the console has no other protection")
+            if config.users_file is not None:
+                # accounts may only hold roles the ACL declares (when it declares any), so a typo cannot create a role
+                known = None
+                if config.query_config.exists():
+                    from query.config import QueryConfig
+                    qc = QueryConfig.load(config.query_config)
+                    known = AclFile.load(qc.acl_file).known_roles if qc.acl_file else None
+                UsersFile.load(config.users_file, known_roles=known)
+    except (UsersError, AclError) as exc:
+        print(f"not started: {exc}", file=sys.stderr)
+        return 2
     if (w := bind_warning(config.host)):
         print(w, file=sys.stderr)
     print(f"Console on http://{config.host}:{config.port}  data: {config.working_dir}  {'(demo)' if config.demo else ''}")

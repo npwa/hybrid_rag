@@ -39,6 +39,11 @@ class ConsoleConfig:
     static_dir: Path        # built web UI (console/web/dist), relative to the project root
     query_config: Path      # config/query_config.yaml: the explorer reuses the engine's retrieval settings
     demo: bool
+    users_file: Path | None = None       # accounts (users.yaml); None = no login (single-user, loopback)
+    operator_roles: tuple = ("director", "it")   # roles that may use the operator tabs; everyone else gets only Main
+    session_idle_minutes: float = 30
+    session_max_hours: float = 12
+    cookie_secure: bool = False          # set true when the console is served over HTTPS
 
     def now(self) -> datetime:
         return DEMO_NOW if self.demo else datetime.now()
@@ -78,4 +83,10 @@ class ConsoleConfig:
             static_dir=Path(raw.get("static_dir", PROJECT_ROOT / "console" / "web" / "dist")),
             query_config=_proj(raw.get("query_config", "config/query_config.yaml")),
             demo=demo,
+            users_file=(Path(path).resolve().parent / Path(raw["users_file"]).expanduser()
+                        if raw.get("users_file") else None),
+            operator_roles=tuple(raw.get("operator_roles", ("director", "it"))),
+            session_idle_minutes=float(raw.get("session_idle_minutes", 30)),
+            session_max_hours=float(raw.get("session_max_hours", 12)),
+            cookie_secure=bool(raw.get("cookie_secure", False)),
         )

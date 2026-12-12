@@ -52,8 +52,13 @@ roles: [director]
 rules: []
 default: []
 YAML
+# console accounts: empty until the admin adds people with run_users.py (the console refuses to start on a team instance without this file)
+( umask 077; printf '# Admin-owned. Made and changed with run_users.py; passwords are stored only as hashes.\nusers: []\n' > "$ROOT/config/users.yaml" )
+chmod 600 "$ROOT/config/users.yaml"
+printf '\n# Login: accounts and roles come from users.yaml (add people with run_users.py).\nusers_file: users.yaml\n' >> "$ROOT/config/console_config.yaml"
 # one token per role set: '<name> <token> roles=a,b'. Start with one for the director; add lines as roles are agreed.
 ( umask 077; python3 -c "import secrets;print('director-set', secrets.token_urlsafe(32), 'roles=director')" > "$ROOT/config/mcp_tokens.txt" )
 chmod 600 "$ROOT/config/mcp_tokens.txt"
 echo "created $ROOT"
+echo "add the first console user: ./run_users.py --file $ROOT/config/users.yaml add NAME --roles director"
 echo "token for the gateway's MCP entry (one line per role set; roles are enforced by the server) (headers.Authorization = \"Bearer <token>\"): $ROOT/config/mcp_tokens.txt"
