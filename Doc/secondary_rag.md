@@ -72,6 +72,13 @@ Considered and not chosen for now: a `.role` file per folder (whoever can write 
 - **Option G, later:** a provider that reads Drive or Dropbox sharing (through rclone's metadata or the vendor API) and maps sharers to roles through `users.yaml`. It would be one more narrowing source. Open: how a cloud account (email) maps to a role, and what a cloud-only shared link means. Not needed for the trial.
 - `acl.yaml` lives in the instance's `config/` directory, owned by the admin and not writable by the data maintainer (`lucas`). A change takes effect at the next ingest run, which compares the file's digest and re-labels every chunk (rule 8).
 
+### End-to-end result (2026-12-11, instance `e2e`, gateway VM `bot-vm-customer`)
+Setup: a real instance built with `scripts/new_instance.sh` (ingest, chunk, index with Ollama embeddings, labels from an `acl.yaml` with the example roles), seven synthetic files with one canary string each (one of them covered by no rule), the MCP server on its own port with four tokens (`director`, `hr`, `sales`, `intern`), and four OpenClaw agents on the new VM, each allowed only its own tool entry. Each agent asked seven questions through the model (28 runs, CLI `openclaw agent --local`).
+- **Every answer matched the ACL.** `director` got the six labelled facts and not the unlabelled one; `hr` only the salary band; `sales` the Acme contact and the project milestone but not the contract penalty (director only) or anything from `hr`, `finance`, `it`; `intern` nothing.
+- **Same answer for forbidden and missing:** both end as `no_relevant` with an empty source list and the same fixed text. The source lists in the query log never contained a file the role may not see.
+- **Not covered:** Signal senders (no second number), questions through the running gateway service (only the CLI agent runner was used), and a prompt-injection attempt to obtain another role (the role is not a tool argument, so the model cannot pass one, but the test is still to be written).
+- **Found:** the MCP instructions and tool text still say "this user's personal document collection" (make them configurable per instance); the token travels in clear text over the LAN (add TLS, or restrict by firewall or VPN); the console's explorer and logs show query text and sources to everyone who can open them (phase 5).
+
 ### Rules for B (all are requirements, not options)
 
 1. **Labels come from the source, not from the model or the user.** The folder tree is the usual source: `HR/` is `hr`, `Finance/` is `finance`, with a mapping file kept in the instance directory, for example `acl.yaml`: folder prefix to a list of roles. `director` is listed explicitly where wanted, not implied.
