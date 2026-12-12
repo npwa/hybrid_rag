@@ -42,7 +42,7 @@ if [ "${BOT_WRAPPER:-0}" = 1 ]; then LIST="logs"; else LIST="ls -1 $REMOTE_DIR";
 listing=$(rssh "$LIST" 2>&1); rc=$?
 if [ $rc -ne 0 ]; then
   if [[ "$listing" == *"cannot open directory"* || "$listing" == *"cannot access"* ]]; then
-    echo "cannot read $REMOTE_DIR on $BOT_HOST: ${listing:0:160}. The /tmp/openclaw ACL for $BOT_USER was probably lost at a VM reboot (see Doc/Issues/HYR-10.md)." >&2
+    echo "cannot read $REMOTE_DIR on $BOT_HOST: ${listing:0:160}. The /tmp/openclaw ACL for $BOT_USER was probably lost at a VM reboot (see ~/work/hybrid_rag_Issues/HYR-10.md)." >&2
   else echo "cannot reach $BOT_HOST: ${listing:0:200}" >&2; fi
   exit 1
 fi

@@ -2,10 +2,11 @@
 
 The causes come from the real manifest (error_message texts and statuses seen on the
 development corpus); anything unrecognised is 'other', never dropped. Tickets are the
-Doc/Issues/HYR-nn.md files; the map is code so the UI can show the id next to a cause."""
+the ticket files in the issue folder (ISSUES_DIR); the map is code so the UI can show the id next to a cause."""
 from __future__ import annotations
 
 import hashlib
+import os
 import re
 from dataclasses import dataclass
 
@@ -56,10 +57,14 @@ def classify_problem(status: str, error_message: str | None, filename: str) -> s
     return "other"
 
 
+# Tickets live outside the repository (one folder for every branch); override with HYBRID_RAG_ISSUES_DIR.
+ISSUES_DIR = os.environ.get("HYBRID_RAG_ISSUES_DIR", "~/work/hybrid_rag_Issues")
+
+
 def cause_info(cause: str) -> dict:
     label, ticket = CAUSES[cause]
     return {"cause": cause, "label": label, "ticket": ticket,
-            "ticket_path": f"Doc/Issues/{ticket}.md" if ticket else None,
+            "ticket_path": f"{ISSUES_DIR}/{ticket}.md" if ticket else None,
             "runbook": RUNBOOK_CAUSES}
 
 

@@ -61,5 +61,4 @@ gold_set_audit.md
 # site-specific names and private-term lists (never commit); the audit report names the private items
 config/local.env
 config/private_terms.txt
-Doc/Issues/privacy_audit.md
 .#*

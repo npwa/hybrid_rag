@@ -345,7 +345,7 @@ triage items for the milestone merged; demo given on the synthetic dataset; any 
 logged as `HYR-nn`.
 
 ### 5.7 Defects and regressions
-Each defect gets a ticket in `Doc/Issues/` and a test that would have caught it. Any change
+Each defect gets a ticket in `~/work/hybrid_rag_Issues/` and a test that would have caught it. Any change
 that touches `query/` also runs the existing end-to-end checks (`triage.sh 7`) and T-ENG-1.
 
 ### 5.8 Final acceptance walkthrough (M7)
@@ -371,7 +371,7 @@ that touches `query/` also runs the existing end-to-end checks (`triage.sh 7`) a
 | `Doc/Runbooks/*.md` | One short page per warning (symptom, check, fix, link to triage menu item): stale index, failed run, MCP down, tool never called, slow time-to-tool, log unreadable (HYR-10), pull job stale, console down | M2, M4, M6 |
 | `Doc/Postmortems/*.md` | Six blameless postmortems (requirements DOC1), format: summary, impact, timeline, detection, root cause, fix, prevention | M6 |
 | API reference | Generated from FastAPI OpenAPI; committed snapshot `Doc/api/openapi.json` plus short usage notes | M1, refreshed per milestone |
-| `Doc/Issues/` | Tickets for defects and deferred ideas; front matter (id, severity, status) added to existing tickets in M0 (decision 7) | M0 onward |
+| `~/work/hybrid_rag_Issues/` | Tickets for defects and deferred ideas; front matter (id, severity, status) added to existing tickets in M0 (decision 7) | M0 onward |
 | `scripts/triage.sh` header comment and README troubleshooting section | New menu item 10 and checks C1-C10 | per milestone |
 | `Doc/Hybrid_RAG_overview.pptx` | Optional new slide: "Operator console" (built vs. planned). Only after M2 and with demo screenshots | after M2/M7 |
 | Interview/resume notes (not committed, personal) | A short list of what was built, using the honesty constraint | after M7 |

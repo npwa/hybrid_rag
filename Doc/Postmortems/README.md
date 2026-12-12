@@ -1,7 +1,7 @@
 # Postmortems
 
 Blameless write-ups of real incidents in this project: what happened, why, and what stops it happening again. Facts come
-from `Doc/step-5-requirements.md`, the Issues in `Doc/Issues/` and git history; where a time or number was not recorded,
+from `Doc/step-5-requirements.md`, the Issues in `~/work/hybrid_rag_Issues/` and git history; where a time or number was not recorded,
 the text says so instead of guessing. Format: summary, impact, timeline, detection, root cause, fix, prevention.
 
 | # | Incident | Where it showed up | Runbook |
