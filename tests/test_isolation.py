@@ -177,3 +177,28 @@ def test_each_search_filters_on_its_own_before_the_last_check(inst):
     sparse = sparse_search(conn, qc.fts5_table, "CANARYHR CANARYFIN CANARYDIR salary budget contract", 20, roles=frozenset({"hr"}))
     assert {r["rel_path"] for r in sparse} == {"hr/salary.txt"}
     assert sparse_search(conn, qc.fts5_table, "salary", 20, roles=frozenset()) == []
+
+
+@pytest.mark.parametrize("role", sorted(EXPECTED_VISIBLE))
+def test_main_tab_returns_only_what_the_logged_in_role_may_see(inst, monkeypatch, demo_config, role):
+    """Through the console: login, ask on the Main tab, with the real retrieval and a model stub that echoes its excerpts."""
+    import dataclasses
+    from fastapi.testclient import TestClient
+    from common.users import hash_password, write_users
+    from console.api import create_app
+
+    tmp, qc, _ = inst
+    pw = "correct horse battery"
+    write_users(tmp / "users.yaml", [{"name": "u1", "roles": [role], "password_hash": hash_password(pw)}])
+    monkeypatch.setattr(engine, "embed_batch", lambda texts, config: fake_embed(texts))
+    monkeypatch.setattr(engine, "generate_answer", lambda system, user, config: user)      # the answer IS what the model was given
+    cfg = dataclasses.replace(demo_config, users_file=tmp / "users.yaml", logs_dir=tmp / "clogs")
+    c = TestClient(create_app(cfg, query_config=qc), base_url="http://localhost")
+    assert c.post("/api/v1/auth/login", json={"username": "u1", "password": pw}).status_code == 200
+    q = "salary bonus budget forecast vpn router plan milestones contract penalty notes lunch"      # words only: the canaries come from the documents
+    body = c.post("/api/v1/main/ask", json={"query": q}).json()
+    shown = body["answer"] + " ".join(body["sources"]) + str(c.get("/api/v1/main/history").json()["items"][0]["answer"] if body["answer"] else "")
+    seen = set(re.findall(r"CANARY[A-Z]+", shown))
+    assert seen <= EXPECTED_VISIBLE[role], (role, seen)
+    if EXPECTED_VISIBLE[role]:
+        assert seen, "the visible canaries should reach the page"

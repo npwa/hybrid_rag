@@ -15,7 +15,9 @@ from fastapi.staticfiles import StaticFiles
 from common.users import UsersFile
 from console import __version__
 from console.auth import COOKIE, Auth, same_origin
+from console.main_tab import MAX_QUERY_CHARS, Busy, MainTab
 from console.config import ConsoleConfig
+from query.config import QueryConfig
 from console.health import build_health
 from console.failures import CAUSES
 from console import queries as queries_mod
@@ -36,6 +38,10 @@ _PLACEHOLDER = """<!doctype html><meta charset="utf-8"><title>Hybrid RAG console
 class ExploreRequest(BaseModel):
     query: str = Field(min_length=1, max_length=1000, description="the question to explore")
     generate: bool = Field(False, description="also generate an answer with the language model (uses the GPU)")
+
+
+class MainAskRequest(BaseModel):
+    query: str = Field(min_length=1, max_length=MAX_QUERY_CHARS)
 
 
 class LoginRequest(BaseModel):
@@ -82,7 +88,7 @@ def create_app(config: ConsoleConfig, embed=None, query_config=None) -> FastAPI:
         # with login on, the login and logout calls.
         allowed_posts = {("POST", "/api/v1/explore")}
         if auth is not None:
-            allowed_posts |= {("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/logout")}
+            allowed_posts |= {("POST", "/api/v1/auth/login"), ("POST", "/api/v1/auth/logout"), ("POST", "/api/v1/main/ask")}
         if request.method not in ("GET", "HEAD") and (request.method, request.url.path) not in allowed_posts:
             return JSONResponse(status_code=405, content={"error": "read_only", "detail": "the console is read-only"},
                                 headers={"Allow": "GET, HEAD"})
@@ -95,7 +101,8 @@ def create_app(config: ConsoleConfig, embed=None, query_config=None) -> FastAPI:
                     return JSONResponse(status_code=401, content={"error": "unauthenticated", "detail": "log in first"})
                 request.state.session = sess
                 # Operator tabs are for the operator roles only; every other role gets nothing here (its own tab comes later).
-                if request.url.path not in ("/api/v1/auth/me", "/api/v1/auth/logout") and not (sess.roles & set(config.operator_roles)):
+                if (request.url.path not in ("/api/v1/auth/me", "/api/v1/auth/logout") and not request.url.path.startswith("/api/v1/main/")
+                        and not (sess.roles & set(config.operator_roles))):
                     auth.audit("denied", sess.user, request.client.host if request.client else None)
                     return JSONResponse(status_code=403, content={"error": "forbidden", "detail": "this role has no access to the operator pages"})
         resp = await call_next(request)
@@ -139,6 +146,28 @@ def create_app(config: ConsoleConfig, embed=None, query_config=None) -> FastAPI:
         def me(request: Request):
             sess = request.state.session
             return {"user": sess.user, "roles": sorted(sess.roles), "operator": bool(sess.roles & set(config.operator_roles))}
+
+    if auth is not None:
+        _main: list[MainTab] = []
+
+        def _main_tab() -> MainTab:      # built at the first use, so the console starts even if the query config is being edited
+            if not _main:
+                _main.append(MainTab(query_config or QueryConfig.load(config.query_config), config.logs_dir / "console_history"))
+            return _main[0]
+
+        @app.post("/api/v1/main/ask", summary="Ask a question as the logged-in user (the Main tab)")
+        def main_ask(req: MainAskRequest, request: Request):
+            sess = request.state.session
+            auth.audit("ask", sess.user, request.client.host if request.client else None)   # who asked and when, never the text
+            try:
+                return _main_tab().ask(sess.user, sess.roles, req.query)
+            except Busy:
+                return JSONResponse(status_code=429, content={"error": "busy", "detail": "your previous question is still running"})
+
+        @app.get("/api/v1/main/history", summary="The logged-in user's own earlier questions")
+        def main_history(request: Request, limit: int = Query(50, ge=1, le=200)):
+            sess = request.state.session
+            return {"items": _main_tab().history(sess.user, sess.roles, limit)}
 
     @app.get("/api/v1/health", summary="Status header data and read-only proof")
     def health():
