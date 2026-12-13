@@ -95,3 +95,15 @@ tr.row-bad td { background: var(--bad-bg); }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
 .pagesize { display: inline-flex; align-items: center; gap: 6px; margin-right: 12px; }
+.who { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+.login { max-width: 380px; margin: 40px auto; }
+.login form, .askform { display: flex; flex-direction: column; gap: 12px; }
+.login label, .askform label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.login button { align-self: flex-start; }
+textarea { font: inherit; padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--text); resize: vertical; width: 100%; }
+.askform .row { display: flex; gap: 14px; align-items: center; }
+.answer { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+.answer h3, .sources h3 { font-size: 14px; margin: 8px 0 4px; }
+.sources ul { margin: 0; padding-left: 20px; }
+details.hist { border-bottom: 1px solid var(--border); padding: 6px 0; }
+details.hist summary { cursor: pointer; }

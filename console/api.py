@@ -95,7 +95,7 @@ def create_app(config: ConsoleConfig, embed=None, query_config=None) -> FastAPI:
         if auth is not None and request.url.path.startswith("/api/"):
             if request.method == "POST" and not same_origin(request.headers.get("origin"), request.headers.get("host")):
                 return JSONResponse(status_code=403, content={"error": "bad_origin", "detail": "cross-site request refused"})
-            if request.url.path != "/api/v1/auth/login":
+            if request.url.path not in ("/api/v1/auth/login", "/api/v1/auth/session"):
                 sess = auth.session(request.cookies.get(COOKIE))
                 if sess is None:
                     return JSONResponse(status_code=401, content={"error": "unauthenticated", "detail": "log in first"})
@@ -119,6 +119,14 @@ def create_app(config: ConsoleConfig, embed=None, query_config=None) -> FastAPI:
     async def unhandled(_: Request, exc: Exception):
         log.exception("unhandled error")
         return JSONResponse(status_code=500, content={"error": "internal_error", "detail": type(exc).__name__})
+
+    @app.get("/api/v1/auth/session", summary="Is login on, and who is logged in (always 200, so the page can start without error noise)")
+    def auth_session(request: Request):
+        if auth is None:
+            return {"login": False, "me": None}
+        sess = auth.session(request.cookies.get(COOKIE))
+        me = None if sess is None else {"user": sess.user, "roles": sorted(sess.roles), "operator": bool(sess.roles & set(config.operator_roles))}
+        return {"login": True, "me": me}
 
     if auth is not None:
         @app.post("/api/v1/auth/login", summary="Log in; sets the session cookie")

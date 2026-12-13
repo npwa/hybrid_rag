@@ -134,3 +134,10 @@ def test_audit_log_records_events_without_passwords(secured):
 def test_without_users_file_nothing_changes(client):
     assert client.get("/api/v1/health").status_code == 200
     assert client.post("/api/v1/auth/login", json={}).status_code in (404, 405)
+
+
+def test_session_endpoint_is_public_and_tells_the_page_what_to_show(secured, client):
+    assert client.get("/api/v1/auth/session").json() == {"login": False, "me": None}
+    assert secured.get("/api/v1/auth/session").json() == {"login": True, "me": None}
+    login(secured, "hanna")
+    assert secured.get("/api/v1/auth/session").json() == {"login": True, "me": {"user": "hanna", "roles": ["hr"], "operator": False}}

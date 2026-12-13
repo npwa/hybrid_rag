@@ -94,6 +94,10 @@ export interface GoldReport {
   total?: number; passed?: number; failed?: number; compared_with?: { regressions: string[]; fixed: string[]; new: string[] } | null; items?: GoldItem[];
 }
 
+export interface Me { user: string; roles: string[]; operator: boolean }
+export interface MainAnswer { answer: string; sources: string[]; error: boolean; general_knowledge: boolean }
+export interface HistoryItem { ts: string; query: string; answer: string; sources: string[]; general_knowledge: boolean }
+
 export class ApiError extends Error {
   constructor(public status: number, public detail: string) { super(`${status}: ${detail}`); }
 }
@@ -124,6 +128,11 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 }
 
 export const api = {
+  session: () => get<{ login: boolean; me: Me | null }>("/auth/session"),
+  login: (username: string, password: string) => post<{ user: string; roles: string[] }>("/auth/login", { username, password }),
+  logout: () => post<{ ok: boolean }>("/auth/logout", {}),
+  mainAsk: (query: string) => post<MainAnswer>("/main/ask", { query }),
+  mainHistory: () => get<{ items: HistoryItem[] }>("/main/history"),
   explore: (query: string, generate: boolean) => post<Exploration>("/explore", { query, generate }),
   health: () => get<Health>("/health"),
   summary: () => get<Summary>("/index/summary"),
